@@ -1,2 +1,0 @@
-# BoardGamesByAI
-Look Title
