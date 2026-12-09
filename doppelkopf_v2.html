@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Doppelkopf">
+<meta name="theme-color" content="#1f6447">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231f6447'/%3E%3Crect x='22' y='14' width='44' height='64' rx='7' fill='%23fff' transform='rotate(-10 44 46)'/%3E%3Crect x='36' y='22' width='44' height='64' rx='7' fill='%23fff' stroke='%23999'/%3E%3Ctext x='58' y='64' font-size='34' text-anchor='middle' fill='%23d0202e'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231f6447'/%3E%3Crect x='36' y='22' width='44' height='64' rx='7' fill='%23fff'/%3E%3Ctext x='58' y='64' font-size='34' text-anchor='middle' fill='%23d0202e'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+<title>Doppelkopf – gegen den Computer</title>
+<style>
+:root{
+  --bg:#e8edf3;--panel:#fff;--text:#1c2331;--muted:#5d6779;--border:#d2d9e3;
+  --accent:#2f6fed;--accent2:#f5a623;--re:#c62f3a;--ko:#2c63c9;--ok:#2e9d57;
+  --felt1:#2f8a63;--felt2:#1d5f43;--shadow:0 4px 14px rgba(20,30,60,.13);
+}
+[data-theme="dark"]{--bg:#0f131b;--panel:#19202d;--text:#e7ebf3;--muted:#9aa4b7;--border:#2b3547;--felt1:#1f5b43;--felt2:#103426;--shadow:0 4px 18px rgba(0,0,0,.5)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f131b;--panel:#19202d;--text:#e7ebf3;--muted:#9aa4b7;--border:#2b3547;--felt1:#1f5b43;--felt2:#103426;--shadow:0 4px 18px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;min-height:100dvh;
+  padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-bottom:env(safe-area-inset-bottom);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+button,select,input{font:inherit;touch-action:manipulation}
+button{cursor:pointer;border:none;border-radius:10px;min-height:44px;padding:.45rem .9rem;background:var(--accent);color:#fff;font-weight:650}
+button.sec{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+button.small{min-height:44px;min-width:44px;padding:.3rem .6rem}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,.card:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+select,input[type=text]{min-height:44px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:.3rem .5rem;font-size:16px}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--accent)}
+.hidden{display:none!important}
+
+header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;
+  padding:calc(.35rem + env(safe-area-inset-top)) .6rem .35rem;background:var(--panel);border-bottom:1px solid var(--border)}
+header h1{margin:0;font-size:1.15rem;font-weight:900;letter-spacing:.03em}
+header h1 span{color:var(--re)}
+#hInfo{color:var(--muted);font-weight:600;font-size:.88rem}
+.spacer{flex:1}
+
+/* Menü */
+.menu{max-width:720px;margin:1rem auto;padding:1rem 1.1rem;background:var(--panel);border-radius:18px;box-shadow:var(--shadow)}
+.menu h2{margin:.2rem 0 .6rem}
+.menu h3{margin:1.1rem 0 .4rem;font-size:1.02rem}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:.8rem;margin:.45rem 0;flex-wrap:wrap}
+.frow label{font-weight:600}
+.frow select,.frow input[type=text]{min-width:180px}
+.rules-list{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .9rem}
+@media(max-width:620px){.rules-list{grid-template-columns:1fr}}
+.rl{display:flex;gap:.55rem;align-items:flex-start;padding:.45rem .3rem;border-radius:10px;min-height:44px}
+.rl:hover{background:rgba(47,111,237,.07)}
+.rl small{display:block;color:var(--muted);font-weight:400;font-size:.8rem;margin-top:.1rem}
+.rl b{font-weight:650}
+.presets,.mactions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.4rem 0}
+.mactions{margin-top:1.1rem}
+
+/* Spiel */
+#game{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:.6rem;padding:.5rem;max-width:1400px;margin:0 auto}
+@media(max-width:950px){#game{grid-template-columns:1fr;padding:.35rem;gap:.4rem}}
+.mainc{min-width:0;display:flex;flex-direction:column;gap:.45rem}
+.tablewrap{display:grid;grid-template-columns:minmax(64px,1fr) minmax(0,2.4fr) minmax(64px,1fr);
+  grid-template-areas:". top ." "left center right";gap:.35rem;padding:.45rem;border-radius:18px;
+  background:radial-gradient(ellipse at center,var(--felt1),var(--felt2));box-shadow:inset 0 0 30px rgba(0,0,0,.35);color:#fff}
+#seat2{grid-area:top}#seat1{grid-area:left}#seat3{grid-area:right}#center{grid-area:center}
+.seat{position:relative;display:flex;justify-content:center;align-items:center}
+.seatbox{background:rgba(0,0,0,.22);border:2px solid transparent;border-radius:12px;padding:.3rem .45rem;text-align:center;min-width:64px;max-width:100%}
+.seatbox.turn{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(245,166,35,.35)}
+.sname{font-weight:750;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:.68rem;font-weight:800;border-radius:6px;padding:.05rem .35rem;margin:.1rem .1rem 0;vertical-align:middle}
+.tag.re{background:var(--re);color:#fff}.tag.ko{background:var(--ko);color:#fff}.tag.unk{background:rgba(255,255,255,.25);color:#fff}
+.tag.dl{background:#fff;color:#222}.tag.an{background:var(--accent2);color:#222}.tag.sw{background:#ff9ac1;color:#222}
+.mini{display:flex;justify-content:center;margin-top:.25rem;height:24px}
+.mini i{display:block;width:13px;height:22px;border-radius:3px;margin-left:-7px;border:1px solid rgba(255,255,255,.7);background:repeating-linear-gradient(45deg,#7a1f2b 0 3px,#a32d3c 3px 6px)}
+.mini i:first-child{margin-left:0}
+.cnt{font-size:.72rem;opacity:.85}
+.bubble{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);background:#fff;color:#111;font-weight:800;border-radius:12px;padding:.25rem .6rem;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35);opacity:0;pointer-events:none;z-index:5}
+.bubble.show{animation:bub 1.9s ease forwards}
+@keyframes bub{0%{opacity:0;transform:translate(-50%,-80%) scale(.7)}12%{opacity:1;transform:translate(-50%,-100%) scale(1.08)}20%,80%{opacity:1;transform:translate(-50%,-100%) scale(1)}100%{opacity:0}}
+#seat1 .bubble,#seat3 .bubble{top:auto;bottom:-6px;transform:translate(-50%,100%)}
+
+#center{position:relative;min-height:clamp(175px,34vh,300px);--w:clamp(40px,min(10.5vw,13vh),70px)}
+.gtype{position:absolute;top:2px;left:0;right:0;text-align:center;font-size:.78rem;font-weight:700;opacity:.95}
+.slot{position:absolute;transform:translate(-50%,-50%)}
+.s-b{left:50%;top:76%}.s-t{left:50%;top:28%}.s-l{left:24%;top:52%}.s-r{left:76%;top:52%}
+.cmsg{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:.78rem;opacity:.9}
+
+/* Karten */
+.card{width:var(--w);height:calc(var(--w)*1.45);border-radius:calc(var(--w)*.1);background:#fff;border:1px solid #b8bec8;position:relative;
+  color:#16181d;box-shadow:0 2px 5px rgba(0,0,0,.28);flex:none;transition:transform .15s,box-shadow .15s,filter .15s}
+.card.red{color:#cf1f2d}
+.card.s-kr{color:#0f7a3a;background:linear-gradient(180deg,#fff 0%,#fff 70%,#e6f4ea 100%)}
+.card.s-pi{color:#14161c;background:linear-gradient(180deg,#fff 0%,#fff 70%,#eceef3 100%)}
+.card .mid.face{padding-left:16%;padding-top:4%}
+.card .ix .sn{display:block;font-size:calc(var(--w)*.13);font-weight:800;letter-spacing:.02em;margin-top:2px;opacity:.85}
+html.four .card.s-ka{color:#d97706;background:linear-gradient(180deg,#fff 0%,#fff 70%,#fff2df 100%)}
+#bMusic.mon{background:#f5a623;color:#222;border-color:#c98400}
+.mopts{display:flex;flex-direction:column;gap:.35rem}
+.mopt{display:flex;align-items:center;gap:.6rem;text-align:left;width:100%;padding:.4rem .6rem;min-height:54px}
+.mopt .mi{font-size:1.5rem;width:2rem;text-align:center;flex:none}
+.mopt small{display:block;font-weight:400;font-size:.8rem;color:var(--muted)}
+.mopt.msel{border:2px solid var(--accent2);background:rgba(245,166,35,.15)}
+.mtracks{margin:.2rem 0;padding-left:1.3rem}.mtracks li{margin:.25rem 0}.mtracks li.now{font-weight:800}
+.mtracks button{min-height:32px;padding:.05rem .5rem;font-size:.78rem;margin-left:.3rem}
+.card .ix{position:absolute;top:4%;left:7%;font-weight:850;font-size:calc(var(--w)*.25);line-height:.95;text-align:center}
+.card .ix small{display:block;font-size:calc(var(--w)*.23)}
+.card .ix.br{top:auto;left:auto;bottom:4%;right:7%;transform:rotate(180deg)}
+.card .mid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--w)*.52)}
+.card .mid.face{font-weight:900;font-size:calc(var(--w)*.42);flex-direction:column;line-height:1}
+.card .mid.face small{font-size:calc(var(--w)*.3)}
+.card .mid.face span{border:2px solid currentColor;border-radius:calc(var(--w)*.08);padding:calc(var(--w)*.06) calc(var(--w)*.1);display:flex;flex-direction:column;align-items:center}
+.card.trump::after{content:"";position:absolute;left:12%;right:12%;bottom:2.5%;height:calc(var(--w)*.06);min-height:3px;border-radius:3px;background:linear-gradient(90deg,#f5c518,#e09a00)}
+.card.back{background:repeating-linear-gradient(45deg,#7a1f2b 0 6px,#a32d3c 6px 12px);border:2px solid #fff}
+.card.empty{background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.45);box-shadow:none}
+.card.dis{filter:grayscale(.65) brightness(.72)}
+.card.sel{box-shadow:0 0 0 3px var(--accent2),0 8px 16px rgba(0,0,0,.35)}
+.card.play{cursor:pointer}
+.card.win{box-shadow:0 0 0 3px #ffe169,0 0 16px #ffe169}
+.fx-b{animation:inB .35s ease}.fx-t{animation:inT .35s ease}.fx-l{animation:inL .35s ease}.fx-r{animation:inR .35s ease}
+@keyframes inB{from{transform:translateY(90px) scale(.8);opacity:.3}}
+@keyframes inT{from{transform:translateY(-90px) scale(.8);opacity:.3}}
+@keyframes inL{from{transform:translateX(-90px) scale(.8);opacity:.3}}
+@keyframes inR{from{transform:translateX(90px) scale(.8);opacity:.3}}
+.go-b{animation:goB .45s ease forwards}.go-t{animation:goT .45s ease forwards}.go-l{animation:goL .45s ease forwards}.go-r{animation:goR .45s ease forwards}
+@keyframes goB{to{transform:translateY(120px) scale(.5);opacity:0}}
+@keyframes goT{to{transform:translateY(-120px) scale(.5);opacity:0}}
+@keyframes goL{to{transform:translateX(-140px) scale(.5);opacity:0}}
+@keyframes goR{to{transform:translateX(140px) scale(.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fx-b,.fx-t,.fx-l,.fx-r,.go-b,.go-t,.go-l,.go-r{animation:none}}
+
+/* Leiste */
+.bar{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:.45rem .55rem;display:flex;flex-direction:column;gap:.35rem;position:relative}
+.hint{font-weight:700;font-size:.95rem;min-height:1.3em}
+.infoline{display:flex;flex-wrap:wrap;gap:.35rem .8rem;font-size:.85rem;color:var(--muted);align-items:center}
+.infoline b{color:var(--text)}
+.btnrow{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.annwrap{display:inline-flex;gap:2px}
+.annbtn{background:var(--re)}
+.annbtn.ko{background:var(--ko)}
+.qbtn{background:var(--panel);color:var(--accent);border:1px solid var(--border);font-weight:900;min-width:44px;padding:0}
+.explain{font-size:.86rem;background:rgba(47,111,237,.09);border-left:4px solid var(--accent);border-radius:8px;padding:.35rem .55rem}
+.explain.tip{background:rgba(245,166,35,.13);border-left-color:var(--accent2)}
+details.trumps{font-size:.85rem}
+details.trumps summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--accent)}
+.trow{display:flex;flex-wrap:wrap;gap:4px;padding:.3rem 0;--w:34px}
+.trow .card .ix{font-size:calc(var(--w)*.3)}
+
+/* Hand */
+.handwrap{padding:.9rem .2rem .4rem;display:flex;flex-direction:column;align-items:center;gap:.45rem;min-height:calc(var(--w,60px)*1.45 + 1.4rem)}
+.hrow{display:flex;justify-content:center;align-items:flex-end}
+.hand-fan{padding-bottom:2.2rem}
+.hand-fan .hrow .card+.card{margin-left:calc(var(--w)*-.27)}
+.hand-grid .hrow{gap:4px}
+
+/* Seite */
+.side{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.box{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:.55rem .65rem}
+.box h3{margin:.1rem 0 .4rem;font-size:.98rem}
+.slist{list-style:none;margin:0;padding:0}
+.slist li{display:flex;justify-content:space-between;padding:.25rem .3rem;border-radius:6px;font-size:.9rem}
+.slist li.me{font-weight:800}
+.log{list-style:none;margin:0;padding:0;max-height:42vh;overflow:auto;font-size:.8rem;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
+@media(max-width:950px){.log{max-height:26vh}}
+.log li{padding:.28rem .15rem;border-bottom:1px solid var(--border)}
+.log li.sys{color:var(--accent);font-weight:700}.log li.warn{color:var(--re);font-weight:700}.log li.me{color:var(--ok)}
+
+/* Overlay */
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(5,8,15,.62);display:flex;align-items:center;justify-content:center;
+  padding:calc(.6rem + env(safe-area-inset-top)) calc(.6rem + env(safe-area-inset-right)) calc(.6rem + env(safe-area-inset-bottom)) calc(.6rem + env(safe-area-inset-left))}
+.modal{background:var(--panel);color:var(--text);border-radius:16px;padding:1rem 1.1rem;width:100%;max-width:700px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.modal.wide{max-width:900px}
+.modal h2{margin:.1rem 0 .6rem}
+.modal .actions{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end;margin-top:.9rem}
+.choices{display:flex;flex-wrap:wrap;gap:.45rem}
+.choices button{flex:1 1 150px}
+.mhand{display:flex;flex-wrap:wrap;gap:3px;--w:38px;margin:.4rem 0}
+table.st{width:100%;border-collapse:collapse;font-size:.88rem}
+table.st th,table.st td{padding:.38rem .45rem;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+table.st th:first-child,table.st td:first-child{text-align:left;white-space:normal}
+table.st tr.tot td{font-weight:800;border-top:2px solid var(--border)}
+.pos{color:var(--ok);font-weight:800}.neg{color:var(--re);font-weight:800}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.note{font-size:.85rem;color:var(--muted)}
+.ltrick{display:flex;gap:.5rem;flex-wrap:wrap;--w:58px}
+.ltrick div{text-align:center;font-size:.8rem}
+
+/* Regeln */
+.rules{-webkit-user-select:text;user-select:text;line-height:1.5}
+.rules h3{margin:1.3rem 0 .4rem;padding-top:.3rem;border-top:1px solid var(--border)}
+.rules .toc{display:flex;flex-wrap:wrap;gap:.35rem}
+.rules .toc button{min-height:40px;font-size:.85rem}
+.rules .cards{display:flex;flex-wrap:wrap;gap:4px;--w:38px;margin:.35rem 0}
+.rules .ex{background:rgba(47,111,237,.08);border-radius:10px;padding:.45rem .6rem;margin:.4rem 0;font-size:.92rem}
+.on{display:inline-block;background:var(--ok);color:#fff;border-radius:6px;font-size:.72rem;font-weight:800;padding:.05rem .4rem;margin-left:.3rem}
+.off{display:inline-block;background:var(--border);color:var(--muted);border-radius:6px;font-size:.72rem;font-weight:800;padding:.05rem .4rem;margin-left:.3rem}
+
+/* Coach */
+.spot{position:relative;z-index:56;box-shadow:0 0 0 4px var(--accent2),0 0 0 9999px rgba(0,0,0,.5)!important;border-radius:12px;animation:spotp 1.4s infinite}
+@keyframes spotp{50%{box-shadow:0 0 0 7px var(--accent2),0 0 0 9999px rgba(0,0,0,.5)}}
+.coach{position:fixed;z-index:70;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 1.2rem));background:#fffbe9;color:#2b2200;border:2px solid var(--accent2);border-radius:16px;padding:.8rem .9rem;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.coach p{margin:.1rem 0 .6rem;line-height:1.45}
+.coach .actions{display:flex;justify-content:flex-end;gap:.4rem}
+.toast{position:fixed;left:50%;top:calc(4rem + env(safe-area-inset-top));transform:translateX(-50%);z-index:80;background:#222b3a;color:#fff;padding:.6rem 1rem;border-radius:12px;font-weight:700;max-width:92vw;text-align:center;box-shadow:var(--shadow);animation:toast 2.8s forwards}
+@keyframes toast{0%{opacity:0}8%,82%{opacity:1}100%{opacity:0}}
+
+/* iPhone Hochformat: kompakter */
+@media (max-width:600px){
+  header{position:static;gap:.25rem}
+  header h1{font-size:1rem}
+  header button.small{padding:.2rem .45rem;font-size:.82rem}
+  .mini{display:none}
+  .sname{font-size:.82rem}
+  .mainc .handwrap{order:2;padding-top:.6rem}
+  .mainc .bar{order:3}
+  .tablewrap{grid-template-columns:minmax(58px,1fr) minmax(0,2.6fr) minmax(58px,1fr);padding:.3rem}
+  #center{min-height:clamp(165px,30vh,240px)}
+}
+/* iPhone Querformat: kompakter */
+@media (max-height:500px) and (orientation:landscape){
+  header{position:static}
+  #center{min-height:130px}
+  .mini{display:none}
+  .seatbox{padding:.15rem .35rem}
+  .mainc .handwrap{order:2;padding-top:.5rem}
+  .mainc .bar{order:3}
+  header{padding-top:calc(.2rem + env(safe-area-inset-top))}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Doppel<span>kopf</span></h1>
+  <span id="hInfo"></span>
+  <span class="spacer"></span>
+  <button type="button" class="sec small" id="bHelp" title="Hilfemodus">Hilfe: an</button>
+  <button type="button" class="sec small" id="bRules" aria-label="Regeln">Regeln</button>
+  <button type="button" class="sec small" id="bScores" aria-label="Punktetabelle">Tabelle</button>
+  <button type="button" class="sec small" id="bMusic" aria-label="Musik">🎵</button>
+  <button type="button" class="sec small" id="bSound" aria-label="Soundeffekte an/aus" title="Soundeffekte">🔇</button>
+  <button type="button" class="sec small" id="bTheme" aria-label="Hell/Dunkel">◐</button>
+  <button type="button" class="sec small" id="bMenu">Menü</button>
+</header>
+
+<section id="menu" class="menu">
+  <h2>Neues Spiel</h2>
+  <div class="frow"><label for="mName">Dein Name</label><input type="text" id="mName" maxlength="14" value="Du" autocomplete="off"></div>
+  <div class="frow"><label for="mDiff">Stärke der Gegner</label><select id="mDiff"><option value="easy">Leicht</option><option value="medium" selected>Mittel</option><option value="hard">Schwer</option></select></div>
+  <div class="frow"><label for="mSpeed">Tempo der Gegner</label><select id="mSpeed"><option value="slow">Langsam</option><option value="normal" selected>Normal</option><option value="fast">Schnell</option><option value="instant">Sofort</option></select></div>
+  <div class="frow"><label for="mLen">Spiellänge</label><select id="mLen"><option value="8">8 Spiele</option><option value="12" selected>12 Spiele</option><option value="24">24 Spiele (Turnierrunde)</option><option value="0">Endlos</option></select></div>
+  <div class="frow"><label for="mHelp">Geführter Hilfemodus</label><input type="checkbox" id="mHelp" checked></div>
+  <div class="frow"><label for="mFour">Vierfarbenblatt <small style="font-weight:400;color:var(--muted)">(Karo zusätzlich orange)</small></label><input type="checkbox" id="mFour"></div>
+
+  <h3>Regeln &amp; Hausregeln</h3>
+  <div class="presets">
+    <button type="button" class="sec" data-preset="dkv">DKV-Turnier</button>
+    <button type="button" class="sec" data-preset="haus">Beliebte Hausrunde</button>
+    <button type="button" class="sec" data-preset="wild">Kneipe (alles an)</button>
+  </div>
+  <div class="rules-list" id="ruleList"></div>
+  <div class="frow"><label for="rDulle">Dullen-Regel</label>
+    <select id="rDulle"><option value="first">Erste Dulle sticht (DKV)</option><option value="notLast">Zweite sticht erste – außer im letzten Stich</option><option value="always">Zweite sticht erste – immer</option></select></div>
+
+  <div class="mactions">
+    <button type="button" id="bStart">Spiel starten</button>
+    <button type="button" class="sec hidden" id="bResume">Spiel fortsetzen</button>
+    <button type="button" class="sec" id="bTut">Tutorial (Übungsspiel)</button>
+    <button type="button" class="sec" id="bRules2">Spielregeln lesen</button>
+    <button type="button" class="sec" id="bMusic2">🍺 Kneipenmusik</button>
+  </div>
+</section>
+
+<div id="game" class="hidden">
+  <div class="mainc">
+    <div class="tablewrap">
+      <div class="seat" id="seat2"><div class="seatin"></div><div class="bubble" id="bub2"></div></div>
+      <div class="seat" id="seat1"><div class="seatin"></div><div class="bubble" id="bub1"></div></div>
+      <div id="center"></div>
+      <div class="seat" id="seat3"><div class="seatin"></div><div class="bubble" id="bub3"></div></div>
+    </div>
+    <div class="bar" id="bar">
+      <div class="bubble" id="bub0" style="left:50%;top:0"></div>
+      <div class="hint" id="hint" aria-live="polite"></div>
+      <div class="infoline" id="infoline"></div>
+      <div class="btnrow" id="btnrow"></div>
+      <div id="explain"></div>
+      <details class="trumps" id="trumpDet"><summary>Trumpfreihenfolge anzeigen</summary><div class="trow" id="trumpRow"></div></details>
+    </div>
+    <div class="handwrap" id="hand"></div>
+  </div>
+  <aside class="side">
+    <div class="box"><h3>Punktestand</h3><ul class="slist" id="slist"></ul></div>
+    <div class="box"><h3>Ereignisprotokoll</h3><ul class="log" id="log"></ul></div>
+  </aside>
+</div>
+
+<input type="file" id="mfile" accept="audio/*" multiple hidden>
+<div id="overlay" class="overlay hidden"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div id="coach" class="coach hidden" role="dialog" aria-live="polite"></div>
+<script>
+'use strict';
+/* =========================================================
+   1) KARTEN & REGELN (reine Funktionen)
+   ========================================================= */
+var SUITS=['kr','pi','he','ka'];
+var SUIT_SYM={kr:'♣',pi:'♠',he:'♥',ka:'♦'};
+var SUIT_NAME={kr:'Kreuz',pi:'Pik',he:'Herz',ka:'Karo'};
+var SUIT_ORDER={kr:4,pi:3,he:2,ka:1};
+var RANKS=['A','Z','K','D','B','N'];
+var RANK_LBL={A:'A',Z:'10',K:'K',D:'D',B:'B',N:'9'};
+var RANK_NAME={A:'Ass',Z:'10',K:'König',D:'Dame',B:'Bube',N:'9'};
+var AUGEN={A:11,Z:10,K:4,D:3,B:2,N:0};
+var ANN_LBL=['','Re/Kontra','Keine 90','Keine 60','Keine 30','Schwarz'];
+var SOLOS=[
+  {id:'damen',kind:'damen',label:'Damensolo',desc:'Nur Damen sind Trumpf'},
+  {id:'buben',kind:'buben',label:'Bubensolo',desc:'Nur Buben sind Trumpf'},
+  {id:'kr',kind:'farb',suit:'kr',label:'Kreuz-Solo',desc:'Dulle, Damen, Buben, dann Kreuz'},
+  {id:'pi',kind:'farb',suit:'pi',label:'Pik-Solo',desc:'Dulle, Damen, Buben, dann Pik'},
+  {id:'he',kind:'farb',suit:'he',label:'Herz-Solo',desc:'Dulle, Damen, Buben, dann Herz'},
+  {id:'ka',kind:'farb',suit:'ka',label:'Karo-Solo',desc:'Trümpfe wie im Normalspiel'},
+  {id:'fleisch',kind:'fleischlos',label:'Fleischloser',desc:'Kein Trumpf, nur Farben'}
+];
+function soloById(id){ for(var i=0;i<SOLOS.length;i++) if(SOLOS[i].id===id) return SOLOS[i]; return SOLOS[0]; }
+
+function makeDeck(withNines){
+  var d=[]; SUITS.forEach(function(s){ RANKS.forEach(function(r){ if(r==='N'&&!withNines) return; for(var i=0;i<2;i++) d.push({s:s,r:r,id:s+r+i}); }); });
+  return d;
+}
+function shuffle(a,rand){ rand=rand||Math.random; for(var i=a.length-1;i>0;i--){ var j=Math.floor(rand()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function mkCtx(kind,suit,rules){ return {kind:kind,suit:suit||'ka',schwein:false,superS:false,dulle:rules?rules.dulle:'first'}; }
+function cname(c){ return SUIT_NAME[c.s]+'-'+RANK_NAME[c.r]; }
+
+var R={
+  isTrump:function(c,x){
+    switch(x.kind){
+      case 'normal': case 'farb': return c.r==='D'||c.r==='B'||(c.s==='he'&&c.r==='Z')||c.s===x.suit;
+      case 'damen': return c.r==='D';
+      case 'buben': return c.r==='B';
+      default: return false;
+    }
+  },
+  isSchwein:function(c,x){ return x.kind==='normal'&&x.schwein&&c.s==='ka'&&c.r==='A'; },
+  isSuper:function(c,x){ return x.kind==='normal'&&x.superS&&c.s==='ka'&&c.r==='N'; },
+  isDulle:function(c,x){ return (x.kind==='normal'||x.kind==='farb')&&c.s==='he'&&c.r==='Z'; },
+  isFox:function(c,x){ return x.kind==='normal'&&!x.schwein&&c.s==='ka'&&c.r==='A'; },
+  tPow:function(c,x){
+    if(R.isSuper(c,x)) return 1000;
+    if(R.isSchwein(c,x)) return 900;
+    if(R.isDulle(c,x)) return 500;
+    if(c.r==='D'&&x.kind!=='buben') return 400+SUIT_ORDER[c.s];
+    if(c.r==='B'&&x.kind!=='damen') return 300+SUIT_ORDER[c.s];
+    return 100+({A:6,Z:5,K:4,N:3}[c.r]||0);
+  },
+  fPow:function(c,x){
+    var o= x.kind==='damen'?{A:6,Z:5,K:4,B:3,N:2}: x.kind==='buben'?{A:6,Z:5,K:4,D:3,N:2}: x.kind==='fleischlos'?{A:6,Z:5,K:4,D:3,B:2,N:1}:{A:6,Z:5,K:4,N:3};
+    return o[c.r]||0;
+  },
+  eff:function(c,x){ return R.isTrump(c,x)?'T':c.s; },
+  pow:function(c,x){ return R.isTrump(c,x)?2000+R.tPow(c,x):R.fPow(c,x); },
+  legal:function(hand,trick,x){
+    if(!trick.length) return hand.slice();
+    var l=R.eff(trick[0].c,x); var f=hand.filter(function(c){return R.eff(c,x)===l;});
+    return f.length?f:hand.slice();
+  },
+  /* Index der Gewinnerkarte im Stich */
+  winner:function(trick,x,isLast){
+    var bi=0;
+    for(var i=1;i<trick.length;i++){
+      var c=trick[i].c,b=trick[bi].c,es=R.eff(c,x),bs=R.eff(b,x);
+      if(es==='T'&&bs!=='T'){ bi=i; continue; }
+      if(es===bs){
+        var pc=R.pow(c,x),pb=R.pow(b,x);
+        if(pc>pb) bi=i;
+        else if(pc===pb && R.isDulle(c,x) && (x.dulle==='always'||(x.dulle==='notLast'&&!isLast))) bi=i;
+      }
+    }
+    return bi;
+  },
+  augen:function(cards){ var s=0; cards.forEach(function(c){ s+=AUGEN[c.r]||0; }); return s; },
+  sortHand:function(hand,x){
+    return hand.slice().sort(function(a,b){
+      var ta=R.isTrump(a,x),tb=R.isTrump(b,x);
+      if(ta!==tb) return ta?-1:1;
+      if(!ta&&a.s!==b.s) return SUIT_ORDER[b.s]-SUIT_ORDER[a.s];
+      return R.pow(b,x)-R.pow(a,x);
+    });
+  },
+  trumpOrder:function(x){
+    var seen={},out=[];
+    makeDeck(true).filter(function(c){return R.isTrump(c,x);}).sort(function(a,b){return R.pow(b,x)-R.pow(a,x);})
+      .forEach(function(c){ var k=c.s+c.r; if(!seen[k]){ seen[k]=1; out.push(c);} });
+    return out;
+  },
+  fehlOrderText:function(x){
+    if(x.kind==='damen') return 'Ass, 10, König, Bube, 9';
+    if(x.kind==='buben') return 'Ass, 10, König, Dame, 9';
+    if(x.kind==='fleischlos') return 'Ass, 10, König, Dame, Bube, 9';
+    return 'Ass, 10, König, 9';
+  }
+};
+
+/* =========================================================
+   2) WERTUNG
+   ========================================================= */
+function isSoloish(d){ return d.type==='solo'||d.type==='stilleHZ'||d.type==='hzSolo'; }
+function scoreGame(d,cfg){
+  var x=d.ctx, re=d.re, isRe=function(s){return re.indexOf(s)>=0;};
+  var aug={re:0,ko:0}, tr={re:0,ko:0}, sp={re:[],ko:[]};
+  var soloish=isSoloish(d);
+  d.tricks.forEach(function(t,i){
+    var cards=t.cards.map(function(e){return e.c;});
+    var a=R.augen(cards); var wp=isRe(t.w)?'re':'ko';
+    aug[wp]+=a; tr[wp]++;
+    if(!soloish && cfg.rules.sonder){
+      if(a>=40) sp[wp].push('Doppelkopf ('+a+' Augen)');
+      t.cards.forEach(function(e){ if(R.isFox(e.c,x) && (isRe(e.p)?'re':'ko')!==wp) sp[wp].push('Fuchs gefangen'); });
+      if(i===d.tricks.length-1 && x.kind==='normal'){
+        var wc=null; t.cards.forEach(function(e){ if(e.p===t.w) wc=e.c; });
+        if(wc&&wc.s==='kr'&&wc.r==='B') sp[wp].push('Karlchen (letzter Stich mit Kreuz-Bube)');
+        if(cfg.rules.karlFang) t.cards.forEach(function(e){ if(e.c.s==='kr'&&e.c.r==='B'&&(isRe(e.p)?'re':'ko')!==wp) sp[wp].push('Karlchen gefangen'); });
+      }
+    }
+  });
+  var ann={re:d.ann.re,ko:d.ann.kontra};
+  function meets(p){
+    var o=p==='re'?'ko':'re', own=ann[p], opp=ann[o];
+    if(own>=2){ if(own===5) return tr[o]===0; return aug[p]>=[0,0,151,181,211][own]; }
+    if(opp>=2){ if(opp===5) return tr[p]>0; return aug[p]>=[0,0,90,60,30][opp]; }
+    if(p==='re') return aug.re>=((ann.ko>=1&&ann.re===0)?120:121);
+    return aug.ko>=((ann.re===0&&ann.ko>=1)?121:120);
+  }
+  var win=meets('re')?'re':meets('ko')?'ko':null;
+  var items=[], base=0;
+  if(win){
+    var lo=win==='re'?'ko':'re';
+    items.push(['Gewonnen',1]);
+    if(aug[lo]<90) items.push(['Gegner unter 90 Augen',1]);
+    if(aug[lo]<60) items.push(['Gegner unter 60 Augen',1]);
+    if(aug[lo]<30) items.push(['Gegner unter 30 Augen',1]);
+    if(tr[lo]===0) items.push(['Gegner schwarz (kein Stich)',1]);
+    if(win==='ko'&&!soloish) items.push(['Gegen die Alten',1]);
+    if(ann.re>=1) items.push(['Re angesagt',2]);
+    if(ann.ko>=1) items.push(['Kontra angesagt',2]);
+    ['re','ko'].forEach(function(p){ for(var L=2;L<=ann[p];L++) items.push([ANN_LBL[L]+' abgesagt ('+(p==='re'?'Re':'Kontra')+')',1]); });
+    items.forEach(function(it){ base+=it[1]; });
+  }
+  var reValue;
+  if(win==='re') reValue=base+sp.re.length-sp.ko.length;
+  else if(win==='ko') reValue=-(base+sp.ko.length-sp.re.length);
+  else reValue=sp.re.length-sp.ko.length;
+  var mult=d.bock?2:1; reValue*=mult;
+  var pts=[0,0,0,0];
+  for(var s=0;s<4;s++){
+    if(soloish) pts[s]= isRe(s)? 3*reValue : -reValue;
+    else pts[s]= isRe(s)? reValue : -reValue;
+  }
+  return {aug:aug,tr:tr,sp:sp,win:win,items:items,base:base,reValue:reValue,mult:mult,pts:pts,soloish:soloish,ann:ann,
+          check:aug.re+aug.ko, tie:aug.re===120};
+}
+
+/* =========================================================
+   3) COMPUTER-KI
+   ========================================================= */
+var AI={
+  rnd:function(a){ return a[Math.floor(Math.random()*a.length)]; },
+  selfParty:function(s){ var d=G.D; if(d.type==='hochzeit'&&d.clarified===null) return s===d.hz?'re':null; return d.re.indexOf(s)>=0?'re':'kontra'; },
+  view:function(s,lvl){
+    var d=G.D, v=d.known.slice(), me=AI.selfParty(s), j;
+    if(me) v[s]=me;
+    if(d.type==='stilleHZ'&&s===d.re[0]){ for(j=0;j<4;j++) if(j!==s) v[j]='kontra'; return v; }
+    if(lvl==='hard') for(j=0;j<4;j++) if(!v[j]&&d.hint[j]) v[j]=d.hint[j];
+    if(!(d.type==='hochzeit'&&d.clarified===null)){
+      var reTot=(d.type==='solo'||d.type==='hzSolo')?1:2;
+      var reN=v.filter(function(p){return p==='re';}).length, koN=v.filter(function(p){return p==='kontra';}).length;
+      if(reN>=reTot){ for(j=0;j<4;j++) if(!v[j]) v[j]='kontra'; }
+      else if(koN>=4-reTot){ for(j=0;j<4;j++) if(!v[j]) v[j]='re'; }
+    }
+    return v;
+  },
+  played:function(){ var d=G.D,out=[]; d.tricks.forEach(function(t){ t.cards.forEach(function(e){out.push(e.c);}); }); d.trick.forEach(function(e){out.push(e.c);}); return out; },
+  unseen:function(s,lvl){
+    var d=G.D, gone={};
+    d.hands[s].forEach(function(c){gone[c.id]=1;});
+    d.trick.forEach(function(e){gone[e.c.id]=1;});
+    if(lvl!=='medium'&&lvl!=='easy') d.tricks.forEach(function(t){ t.cards.forEach(function(e){gone[e.c.id]=1;}); });
+    else if(d.tricks.length){ /* Mittel merkt sich nur den letzten Stich */ d.tricks[d.tricks.length-1].cards.forEach(function(e){gone[e.c.id]=1;}); }
+    return makeDeck(d.handSize===12).filter(function(c){return !gone[c.id];});
+  },
+  isVoid:function(j,su){
+    var d=G.D,x=d.ctx,all=d.tricks.map(function(t){return t.cards;}); if(d.trick.length) all.push(d.trick);
+    return all.some(function(cs){ if(R.eff(cs[0].c,x)!==su) return false; return cs.some(function(e){ return e.p===j && R.eff(e.c,x)!==su; }); });
+  },
+  ledCount:function(su){ var d=G.D,x=d.ctx; return d.tricks.filter(function(t){return R.eff(t.cards[0].c,x)===su;}).length; },
+  /* Kann ein späterer Nicht-Partner die aktuell führende Karte noch schlagen? */
+  risk:function(s,lvl,t){
+    var d=G.D,x=d.ctx,v=AI.view(s,lvl),me=v[s];
+    var playedSeats=t.map(function(e){return e.p;}), later=[];
+    for(var k=1;k<4;k++){ var j=(t[0].p+k)%4; if(playedSeats.indexOf(j)<0) later.push(j); }
+    var threats=later.filter(function(j){ return j!==s && !(me&&v[j]===me); });
+    if(!threats.length) return false;
+    var isLast=d.tricks.length===d.handSize-1;
+    var wc=t[R.winner(t,x,isLast)].c, lead=R.eff(t[0].c,x), ce=R.eff(wc,x), cp=R.pow(wc,x);
+    var un=AI.unseen(s,lvl);
+    if(un.some(function(u){return R.eff(u,x)===ce&&R.pow(u,x)>cp;})) return true;
+    if(R.isDulle(wc,x)&&x.dulle!=='first'&&!(x.dulle==='notLast'&&isLast)&&un.some(function(u){return R.isDulle(u,x);})) return true;
+    if(ce!=='T'){
+      var unLead=un.filter(function(u){return R.eff(u,x)===lead;}).length;
+      var voidRisk=threats.some(function(j){return AI.isVoid(j,lead);})||AI.ledCount(lead)>0||unLead<threats.length*2;
+      if(voidRisk&&un.some(function(u){return R.isTrump(u,x);})) return true;
+    }
+    return false;
+  },
+  /* Hauptentscheidung: welche Karte? liefert {card, why} */
+  choose:function(s,lvl){
+    var d=G.D,x=d.ctx,hand=d.hands[s],trick=d.trick;
+    var legal=R.legal(hand,trick,x);
+    if(legal.length===1) return {card:legal[0],why:'Das ist deine einzige erlaubte Karte.'};
+    if(lvl==='easy'&&Math.random()<0.7) return {card:AI.rnd(legal),why:''};
+    var v=AI.view(s,lvl),me=v[s];
+    var fr=function(j){ return j===s||(!!me&&v[j]===me); };
+    var A=function(c){return AUGEN[c.r];}, P=function(c){return R.pow(c,x);};
+    var isFox=function(c){return R.isFox(c,x);};
+    var isKarl=function(c){return x.kind==='normal'&&c.s==='kr'&&c.r==='B';};
+    var keepKarl=lvl==='hard'&&G.cfg.rules.sonder&&x.kind==='normal'&&!isSoloish(d)&&hand.length>2;
+    var pref=function(l){ if(keepKarl){ var f=l.filter(function(c){return !isKarl(c);}); if(f.length) return f; } return l; };
+    var soloist=(d.type==='solo'||d.type==='hzSolo')?d.re[0]:(d.type==='stilleHZ'&&s===d.re[0]?s:null);
+    var isLast=d.tricks.length===d.handSize-1;
+    var un=AI.unseen(s,lvl);
+
+    if(!trick.length){
+      var trumps=hand.filter(function(c){return R.isTrump(c,x);}).sort(function(a,b){return P(b)-P(a);});
+      var fehl=hand.filter(function(c){return !R.isTrump(c,x);});
+      var top=trumps.length&&!un.some(function(u){return R.isTrump(u,x)&&P(u)>P(trumps[0]);})?trumps[0]:null;
+      if(soloist===s&&top) return {card:top,why:'Als Solist ziehst du mit dem höchsten Trumpf den Gegnern die Trümpfe.'};
+      for(var i=0;i<SUITS.length;i++){
+        var su=SUITS[i]; var cs=fehl.filter(function(c){return c.s===su;}); var ace=null;
+        cs.forEach(function(c){ if(c.r==='A') ace=c; });
+        if(!ace||AI.ledCount(su)>0) continue;
+        if(lvl==='hard'&&[1,2,3].some(function(k){var j=(s+k)%4; return !fr(j)&&AI.isVoid(j,su);})) continue;
+        if(cs.length<=3||soloist===s) return {card:ace,why:'Ein Fehl-Ass in einer noch nicht gespielten Farbe ('+SUIT_NAME[su]+') bringt meist sicher den Stich.'};
+      }
+      if(me==='re'&&x.kind==='normal'&&trumps.length>=5&&top&&!isFox(top)) return {card:top,why:'Mit vielen Trümpfen spielt Re gern Trumpf an: Dein höchster Trumpf ist nicht zu schlagen und zieht den Gegnern Trümpfe.'};
+      if(lvl==='hard'&&me&&fehl.length){
+        for(var k2=1;k2<4;k2++){ var pj=(s+k2)%4; if(!fr(pj)) continue;
+          for(var q=0;q<SUITS.length;q++){ var su2=SUITS[q]; var cs2=fehl.filter(function(c){return c.s===su2;});
+            if(cs2.length&&AI.isVoid(pj,su2)){ cs2.sort(function(a,b){return A(a)-A(b);}); return {card:cs2[0],why:'Dein Partner ist in '+SUIT_NAME[su2]+' frei und kann stechen.'}; } } }
+      }
+      if(fehl.length){
+        var by={}; fehl.forEach(function(c){ (by[c.s]=by[c.s]||[]).push(c); });
+        var ss=Object.keys(by).sort(function(a,b){return by[a].length-by[b].length;});
+        var cs3=by[ss[0]].sort(function(a,b){return A(a)-A(b);});
+        return {card:cs3[0],why:'Eine niedrige Karte aus deiner kürzesten Fehlfarbe ('+SUIT_NAME[ss[0]]+'): So wirst du dort bald frei und kannst später stechen.'};
+      }
+      var low=pref(trumps.filter(function(c){return !isFox(c);})).sort(function(a,b){return P(a)-P(b);});
+      return {card:low[0]||trumps[trumps.length-1],why:'Du hast nur noch Trümpfe: Ein niedriger Trumpf schont deine hohen Karten.'};
+    }
+
+    var wi=R.winner(trick,x,isLast), w=trick[wi].p;
+    var tAug=R.augen(trick.map(function(e){return e.c;}));
+    var laterN=3-trick.length, lead=R.eff(trick[0].c,x);
+    var wouldWin=function(c){ var t=trick.concat([{p:s,c:c}]); return t[R.winner(t,x,isLast)].p===s; };
+    if(me&&w!==s&&fr(w)&&(laterN===0||!AI.risk(s,lvl,trick))){
+      var sm=legal.filter(function(c){ return !(R.isTrump(c,x)&&P(c)>=2300); });
+      if(!sm.length) sm=legal.slice();
+      sm=pref(sm).sort(function(a,b){return (A(b)-A(a))||(P(a)-P(b));});
+      return {card:sm[0],why:A(sm[0])>=10?'Dein Partner gewinnt den Stich sicher – gib ihm viele Augen („schmieren“).':'Dein Partner liegt vorn – du gibst eine passende Karte dazu.'};
+    }
+    var win=legal.filter(wouldWin);
+    if(win.length){
+      var safe=win.filter(function(c){ return laterN===0||!AI.risk(s,lvl,trick.concat([{p:s,c:c}])); });
+      if(safe.length){
+        var cand=pref(safe).sort(function(a,b){return P(a)-P(b);});
+        var fox=null; cand.forEach(function(c){ if(isFox(c)) fox=c; });
+        var ch=fox||cand[0];
+        return {card:ch,why:laterN===0?'Du spielst als Letzter und holst den Stich mit der günstigsten Karte, die reicht.':(fox?'Der Fuchs gewinnt hier sicher – so bringst du ihn heim.':'Mit dieser Karte gewinnst du den Stich voraussichtlich sicher.')};
+      }
+      if(tAug>=10||(lead!=='T'&&laterN>0)){
+        var strong=pref(win).filter(function(c){return !isFox(c);}).sort(function(a,b){return P(b)-P(a);})[0];
+        if(strong&&R.isTrump(strong,x)&&P(strong)>=2400) return {card:strong,why:'Im Stich liegen viele Augen – mit einem hohen Trumpf kämpfst du darum.'};
+      }
+    }
+    var dump=legal.filter(function(c){return !isFox(c);}); if(!dump.length) dump=legal.slice();
+    dump=pref(dump).sort(function(a,b){return (A(a)-A(b))||(P(a)-P(b));});
+    return {card:dump[0],why:'Du kannst den Stich nicht sicher gewinnen – gib möglichst wenige Augen ab.'};
+  },
+  strength:function(s){
+    var d=G.D,x=d.ctx,st=0;
+    d.hands[s].forEach(function(c){
+      if(R.isTrump(c,x)) st+= R.pow(c,x)>=2402?2:1;
+      else if(c.r==='A'&&AI.ledCount(c.s)===0) st+=1;
+    });
+    return st;
+  },
+  partyAugen:function(s,lvl){
+    var d=G.D,v=AI.view(s,lvl),me=v[s],my=0,op=0;
+    d.tricks.forEach(function(t){ var a=R.augen(t.cards.map(function(e){return e.c;})); if(me&&v[t.w]===me) my+=a; else if(v[t.w]) op+=a; });
+    return {my:my,op:op};
+  },
+  announce:function(s,lvl){
+    if(lvl==='easy') return 0;
+    var L=annOption(s); if(!L) return 0;
+    var d=G.D,st=AI.strength(s),me=AI.selfParty(s),n=d.hands[s].length;
+    var soloist=d.re.length===1&&d.type!=='hochzeit'&&s===d.re[0];
+    var thr=(soloist?16:me==='re'?13:12.5)*(d.handSize===12?1:0.93)*Math.max(n,d.handSize-1)/d.handSize+0.5;
+    if(lvl==='hard'){
+      var best=Math.max.apply(null,G.players.map(function(p){return p.total;}));
+      if(G.players[s].total<best-15) thr-=0.5;
+      thr+= (G.D.bock?0.5:0);
+    }
+    if(L===1) return st>=thr?1:0;
+    if(lvl==='hard'){
+      var pa=AI.partyAugen(s,lvl);
+      if(L===2&&pa.my>=100&&pa.op<=25&&st>=n*0.8) return 2;
+      if(L===3&&pa.my>=150&&pa.op<=10&&st>=n) return 3;
+    }
+    return 0;
+  },
+  soloScore:function(hand,so){
+    var x=mkCtx(so.kind,so.suit,G.cfg.rules), sc=0, by={};
+    var topIds=R.trumpOrder(x).slice(0,3).map(function(c){return c.s+c.r;});
+    hand.forEach(function(c){
+      if(R.isTrump(c,x)){ sc+=2; if(topIds.indexOf(c.s+c.r)>=0) sc+=1.5; }
+      else (by[c.s]=by[c.s]||[]).push(c);
+    });
+    var fl=so.kind==='fleischlos';
+    Object.keys(by).forEach(function(k){ var cs=by[k]; var has=function(r){return cs.some(function(c){return c.r===r;});};
+      if(has('A')) sc+=fl?3:1.5; if(has('A')&&has('Z')) sc+=fl?2:1;
+      cs.forEach(function(c){ if(!(c.r==='A'||(c.r==='Z'&&has('A'))||(fl&&c.r==='K'&&has('A')&&has('Z')))) sc-=fl?1.5:1.2; });
+    });
+    return sc*12/hand.length;
+  },
+  bestSolo:function(hand){ var best=null; SOLOS.forEach(function(so){ var sc=AI.soloScore(hand,so); if(!best||sc>best.score) best={id:so.id,score:sc}; }); return best; },
+  vorbehalt:function(s,o,lvl){
+    var hand=G.D.hands[s];
+    if(o.forced) return {t:'solo',solo:AI.bestSolo(hand).id,why:'Du musst jetzt dein Pflichtsolo spielen – wähle das Solo, zu dem dein Blatt am besten passt.'};
+    if(o.schmeissen) return {t:'schmeissen',why:'Dein Blatt erfüllt die Bedingung zum Schmeißen – das ist fast immer sinnvoll.'};
+    var b=AI.bestSolo(hand);
+    if(lvl!=='easy'){
+      var thr=(hand.length===12?25:28)+(lvl==='hard'?0:1);
+      if(G.cfg.rules.pflicht&&G.cfg.length&&!G.players[s].soloDone&&G.gameNo>=G.cfg.length*0.6) thr-=3;
+      if(b.score>=thr) return {t:'solo',solo:b.id,why:'Dein Blatt ist für ein '+soloById(b.id).label+' sehr stark.'};
+    }
+    if(o.armut) return {t:'armut',why:'Mit höchstens drei Trümpfen kannst du Armut anmelden und deine Trümpfe einem Partner schieben.'};
+    if(o.hochzeit){
+      if(lvl==='easy'&&Math.random()<0.5) return {t:'gesund',why:''};
+      if(lvl==='hard'&&AI.strengthCtx(hand)>=15) return {t:'gesund',why:'Dein Blatt ist so stark, dass du die stille Hochzeit allein (als Solo) spielen kannst.'};
+      return {t:'hochzeit',why:'Mit beiden Kreuz-Damen sagst du Hochzeit an und findest so einen Partner.'};
+    }
+    return {t:'gesund',why:'Ein ganz normales Blatt: Du bist gesund, es wird ein Normalspiel.'};
+  },
+  strengthCtx:function(hand){ var x=mkCtx('normal','ka',G.cfg.rules),st=0; hand.forEach(function(c){ if(R.isTrump(c,x)) st+=R.pow(c,x)>=2402?2:1; else if(c.r==='A') st+=1; }); return st; },
+  armutAccept:function(s,lvl){
+    var x=mkCtx('normal','ka',G.cfg.rules),h=G.D.hands[s];
+    var t=h.filter(function(c){return R.isTrump(c,x);}), hi=t.filter(function(c){return R.pow(c,x)>=2402;}).length;
+    if(lvl==='easy') return t.length>=8;
+    if(lvl==='medium') return t.length>=7&&hi>=2;
+    return (t.length>=6&&hi>=3)||t.length>=8;
+  },
+  armutReturn:function(s){
+    var x=mkCtx('normal','ka',G.cfg.rules),h=G.D.hands[s];
+    var fehl=h.filter(function(c){return !R.isTrump(c,x);}), cnt={};
+    fehl.forEach(function(c){cnt[c.s]=(cnt[c.s]||0)+1;});
+    fehl.sort(function(a,b){ return ((a.r==='A')-(b.r==='A'))||(cnt[a.s]-cnt[b.s])||(AUGEN[a.r]-AUGEN[b.r]); });
+    var out=fehl.slice(0,3);
+    if(out.length<3){ var tr=h.filter(function(c){return R.isTrump(c,x);}).sort(function(a,b){return R.pow(a,x)-R.pow(b,x);}); while(out.length<3) out.push(tr.shift()); }
+    return out;
+  }
+};
+
+/* =========================================================
+   4) SPIELABLAUF
+   ========================================================= */
+var G=null, GEN=0, ABORT={abort:true};
+var UI={sel:null,humanResolve:null,choiceResolve:null,busy:true,fx:null,collect:null,armutSel:[],explain:'',tip:'',lastResult:null};
+var SPEED={slow:1.7,normal:1,fast:0.45,instant:0};
+var SAVE_KEY='dk-save-v1', CFG_KEY='dk-cfg-v1', TUT_KEY='dk-tut-done';
+var BOTS=['Anna','Ben','Clara'];
+var POS=['b','l','t','r'];
+
+function store(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function load(k){ try{ var s=localStorage.getItem(k); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function pause(ms){ var g=GEN; return sleep(ms).then(function(){ if(g!==GEN) throw ABORT; }); }
+function think(m){ return pause(700*(m||1)*(SPEED[G.cfg.speed]!==undefined?SPEED[G.cfg.speed]:1)); }
+function anim(ms){ return pause(G.cfg.speed==='instant'?0:ms); }
+function waitFor(setup){ var g=GEN; return new Promise(setup).then(function(r){ if(g!==GEN) throw ABORT; return r; }); }
+function safe(p){ p.catch(function(e){ if(e!==ABORT) console.error(e); }); }
+function pname(s){ return G.players[s].name; }
+function addLog(t,c){ G.log.unshift({t:t,c:c||''}); if(G.log.length>250) G.log.length=250; }
+function save(){ if(!G||G.tutorial||G.over) return; store(SAVE_KEY,G); }
+
+function startSession(cfg,tutorial){
+  GEN++;
+  G={cfg:cfg,tutorial:!!tutorial,players:[{name:cfg.name||'Du',human:true,total:0,soloDone:false}],
+     dealer:3,gameNo:0,history:[],bockLeft:0,D:null,log:[],over:false,tutSeen:{}};
+  BOTS.forEach(function(n){ G.players.push({name:n,human:false,total:0,soloDone:false}); });
+  UI.explain=''; UI.tip=''; UI.lastResult=null;
+  showScreen('game');
+  safe(nextGame());
+}
+
+async function nextGame(){
+  hideModal(); UI.explain=''; UI.tip='';
+  var len=G.cfg.length, forced=null;
+  if(len&&G.gameNo>=len){
+    if(G.cfg.rules.pflicht){
+      var owe=[0,1,2,3].filter(function(i){return !G.players[i].soloDone;});
+      if(owe.length) forced=owe[0]; else return endSession();
+    } else return endSession();
+  }
+  for(var tries=0;;tries++){
+    deal(forced);
+    var ok=await vorbehaltPhase();
+    if(ok) break;
+    await think(1.2);
+  }
+  startPlay();
+  await runPlay();
+}
+
+function tutorialDeck(){
+  var want=['heZ','krD','heD','krB','kaA','kaZ','krA','krK','piA','piN','heK','heN'];
+  var deck=makeDeck(true), hand=[];
+  want.forEach(function(w){ for(var i=0;i<deck.length;i++){ if(deck[i].s+deck[i].r===w){ hand.push(deck.splice(i,1)[0]); break; } } });
+  var rest=shuffle(deck,mulberry(42));
+  return hand.concat(rest);
+}
+
+function deal(forced){
+  var withN=!G.cfg.rules.ohne9, H=withN?12:10;
+  var deck=(G.tutorial&&G.gameNo===0)?tutorialDeck():shuffle(makeDeck(withN));
+  var vor=(G.dealer+1)%4, hands=[[],[],[],[]];
+  for(var k=0;k<4;k++){ var s=(vor+k)%4; hands[s]=deck.slice(k*H,(k+1)*H); }
+  if(G.tutorial&&G.gameNo===0){ hands=[deck.slice(0,12),deck.slice(12,24),deck.slice(24,36),deck.slice(36,48)]; }
+  G.D={hands:hands,handSize:H,type:'normal',solo:null,re:[],hz:null,clarified:null,offset:0,poor:null,rich:null,
+       vorhand:vor,turn:vor,trick:[],tricks:[],ann:{re:0,kontra:0},annBy:[[],[],[],[]],known:[null,null,null,null],hint:[null,null,null,null],
+       ctx:mkCtx('normal','ka',G.cfg.rules),phase:'vorbehalt',bock:G.bockLeft>0,forced:forced,pflicht:false,
+       schwein:null,superH:null,schweinShown:false,superShown:false,vb:[null,null,null,null]};
+  addLog('— Spiel '+(G.gameNo+1)+(forced!==null?' (Vorführung)':'')+': '+pname(G.dealer)+' gibt'+(G.D.bock?' · Bockspiel':'')+' —','sys');
+  render();
+}
+
+function countTrumpsNormal(hand){ var x=mkCtx('normal','ka',G.cfg.rules); return hand.filter(function(c){return R.isTrump(c,x);}).length; }
+function vbOptions(s){
+  var d=G.D,h=d.hands[s],r=G.cfg.rules;
+  var krD=h.filter(function(c){return c.s==='kr'&&c.r==='D';}).length;
+  var nines=h.filter(function(c){return c.r==='N';}).length, kings=h.filter(function(c){return c.r==='K';}).length;
+  return {forced:d.forced===s, hochzeit:krD===2, armut:!!r.armut&&krD<2&&countTrumpsNormal(h)<=3,
+          schmeissen:(!!r.schm9&&nines>=5)||(!!r.schmK&&kings>=5)};
+}
+
+async function vorbehaltPhase(){
+  var d=G.D; d.phase='vorbehalt'; UI.busy=true; render();
+  if(G.tutorial&&G.gameNo===0) await tutorialIntro();
+  var order=[0,1,2,3].map(function(k){return (d.vorhand+k)%4;});
+  for(var i=0;i<4;i++){
+    var s=order[i], o=vbOptions(s), dec;
+    if(d.forced!==null&&s!==d.forced){ continue; }
+    if(G.players[s].human) dec=await askVorbehalt(o);
+    else { await think(0.5); dec=AI.vorbehalt(s,o,G.cfg.diff); }
+    d.vb[s]=dec;
+    var txt=dec.t==='gesund'?'Gesund':'Vorbehalt';
+    bubble(s,txt); addLog(pname(s)+(dec.t==='gesund'?' ist gesund.':' hat einen Vorbehalt.'));
+    render();
+  }
+  await think(0.6);
+  if(d.forced!==null){ setupSolo(d.forced,d.vb[d.forced].solo); return true; }
+  var find=function(t){ for(var i=0;i<4;i++){ var s=order[i]; if(d.vb[s]&&d.vb[s].t===t) return s; } return -1; };
+  var s;
+  if((s=find('schmeissen'))>=0){ addLog(pname(s)+' schmeißt die Karten – es wird neu gegeben.','warn'); toast(pname(s)+' schmeißt – neu geben!'); return false; }
+  if((s=find('solo'))>=0){ setupSolo(s,d.vb[s].solo); return true; }
+  if((s=find('armut'))>=0){ var ok=await armutPhase(s); if(!ok){ toast('Niemand nimmt die Armut – neu geben.'); } return ok; }
+  if((s=find('hochzeit'))>=0){ setupHochzeit(s); return true; }
+  setupNormal(); return true;
+}
+
+function applySchwein(){
+  var d=G.D,r=G.cfg.rules; d.ctx.schwein=false; d.ctx.superS=false; d.schwein=null; d.superH=null;
+  if(!r.schwein||d.ctx.kind!=='normal'||d.type==='stilleHZ') return;
+  for(var s=0;s<4;s++){ if(d.hands[s].filter(function(c){return c.s==='ka'&&c.r==='A';}).length===2) d.schwein=s; }
+  if(d.schwein===null) return;
+  d.ctx.schwein=true;
+  if(r.superS&&d.handSize===12){ for(var j=0;j<4;j++){ if(d.hands[j].filter(function(c){return c.s==='ka'&&c.r==='N';}).length===2){ d.superH=j; d.ctx.superS=true; } } }
+}
+function setupNormal(){
+  var d=G.D, re=[];
+  for(var s=0;s<4;s++) if(d.hands[s].some(function(c){return c.s==='kr'&&c.r==='D';})) re.push(s);
+  d.re=re; d.type=re.length===1?'stilleHZ':'normal'; d.ctx=mkCtx('normal','ka',G.cfg.rules); applySchwein();
+  addLog('Alle sind gesund – Normalspiel.','sys');
+}
+function setupHochzeit(s){
+  var d=G.D; d.type='hochzeit'; d.hz=s; d.re=[s]; d.known[s]='re'; d.ctx=mkCtx('normal','ka',G.cfg.rules); applySchwein();
+  bubble(s,'Hochzeit!'); addLog(pname(s)+' hat beide Kreuz-Damen und sagt Hochzeit an. Wer zuerst einen Stich gegen '+(G.players[s].human?'dich':pname(s))+' macht (in den ersten 3 Stichen), wird Partner.','warn');
+}
+function setupSolo(s,id){
+  var d=G.D, so=soloById(id); d.type='solo'; d.solo=so; d.re=[s];
+  d.ctx=mkCtx(so.kind,so.suit,G.cfg.rules);
+  for(var j=0;j<4;j++) d.known[j]= j===s?'re':'kontra';
+  d.pflicht=!!G.cfg.rules.pflicht&&!G.players[s].soloDone;
+  bubble(s,so.label+'!');
+  addLog(pname(s)+' spielt '+so.label+(d.forced!==null?' (Vorführung)':d.pflicht?' (Pflichtsolo, Solist kommt raus)':' (Lustsolo)')+'.','warn');
+}
+async function armutPhase(poor){
+  var d=G.D, x=mkCtx('normal','ka',G.cfg.rules), h=d.hands[poor];
+  var tr=h.filter(function(c){return R.isTrump(c,x);});
+  var fe=h.filter(function(c){return !R.isTrump(c,x);}).sort(function(a,b){return AUGEN[a.r]-AUGEN[b.r];});
+  var give=tr.slice(); while(give.length<3) give.push(fe.shift());
+  bubble(poor,'Armut!');
+  addLog(pname(poor)+' hat Armut ('+tr.length+' Trümpfe) und schiebt 3 Karten – darunter alle Trümpfe.','warn');
+  render(); await think(0.8);
+  for(var k=1;k<4;k++){
+    var s=(poor+k)%4, acc;
+    if(G.players[s].human) acc=await askArmut(poor);
+    else { await think(0.6); acc=AI.armutAccept(s,G.cfg.diff); }
+    if(!acc){ addLog(pname(s)+' lehnt die Armut ab.'); bubble(s,'Nein'); continue; }
+    d.poorPending=poor;
+    var ids=give.map(function(c){return c.id;});
+    d.hands[poor]=d.hands[poor].filter(function(c){return ids.indexOf(c.id)<0;});
+    d.hands[s]=d.hands[s].concat(give);
+    bubble(s,'Ich nehme!'); render();
+    var ret;
+    if(G.players[s].human) ret=await humanReturn();
+    else { await think(0.8); ret=AI.armutReturn(s); }
+    var rids=ret.map(function(c){return c.id;});
+    d.hands[s]=d.hands[s].filter(function(c){return rids.indexOf(c.id)<0;});
+    d.hands[poor]=d.hands[poor].concat(ret);
+    var rt=ret.filter(function(c){return R.isTrump(c,x);}).length;
+    addLog(pname(s)+' nimmt die Armut an und gibt 3 Karten zurück ('+rt+' Trumpf'+(rt===1?'':'e')+').','warn');
+    d.type='armut'; d.poor=poor; d.rich=s; d.re=[poor,s];
+    for(var j=0;j<4;j++) d.known[j]=(j===poor||j===s)?'re':'kontra';
+    d.ctx=mkCtx('normal','ka',G.cfg.rules); applySchwein();
+    return true;
+  }
+  addLog('Niemand nimmt die Armut – es wird neu gegeben.','warn');
+  return false;
+}
+
+function startPlay(){
+  var d=G.D; d.phase='play';
+  d.turn=d.pflicht?d.re[0]:d.vorhand;
+  if(d.ctx.schwein&&d.schwein===0) addLog('Du hast beide Karo-Asse: Deine Schweinchen sind die höchsten Trümpfe!','me');
+  if(d.ctx.superS&&d.superH===0) addLog('Du hast beide Karo-9: Superschweinchen – sie stechen sogar die Schweinchen!','me');
+  render();
+}
+
+async function runPlay(){
+  var d=G.D;
+  while(d.tricks.length<d.handSize){
+    if(d.trick.length===4){ await finishTrick(); continue; }
+    if(G.players[d.turn].human) await humanTurn(); else await botTurn(d.turn);
+  }
+  await endGame();
+}
+
+async function humanTurn(){
+  var d=G.D; UI.sel=null; UI.tip=''; save();
+  await coachTurn();
+  var card=await waitFor(function(res){ UI.humanResolve=res; UI.busy=false; render(); });
+  UI.busy=true; UI.humanResolve=null; UI.sel=null; UI.tip='';
+  await doPlay(0,card);
+}
+async function botTurn(s){
+  await think(1);
+  var L=AI.announce(s,G.cfg.diff);
+  if(L){ doAnnounce(s,L); render(); await think(0.8); }
+  var ch=AI.choose(s,G.cfg.diff);
+  await doPlay(s,ch.card);
+}
+
+async function doPlay(s,card){
+  var d=G.D,h=d.hands[s],i=-1;
+  for(var k=0;k<h.length;k++) if(h[k].id===card.id) i=k;
+  if(i<0) return;
+  h.splice(i,1); d.trick.push({p:s,c:card});
+  if(card.s==='kr'&&card.r==='D'&&(d.type==='normal'||d.type==='stilleHZ')&&!d.known[s]){
+    d.known[s]='re'; addLog(pname(s)+' spielt die Kreuz-Dame und gibt sich damit als Re zu erkennen.', s===0?'me':'');
+  }
+  if(R.isSchwein(card,d.ctx)&&!d.schweinShown){ d.schweinShown=true; bubble(s,'Schweinchen! 🐷'); addLog(pname(s)+' hat Schweinchen: Die Karo-Asse sind jetzt die höchsten Trümpfe!','warn'); }
+  if(R.isSuper(card,d.ctx)&&!d.superShown){ d.superShown=true; bubble(s,'Superschweinchen!'); addLog(pname(s)+' hat Superschweinchen: Die Karo-9 stechen sogar die Schweinchen!','warn'); }
+  UI.fx=s; Sound.play(s===0?560:440); render(); UI.fx=null;
+  await anim(380);
+  d.turn=(s+1)%4;
+}
+
+function inferHints(d,t){
+  for(var i=1;i<t.cards.length;i++){
+    var part=t.cards.slice(0,i), w0=part[R.winner(part,d.ctx,false)].p, e=t.cards[i];
+    if(AUGEN[e.c.r]>=10&&d.known[w0]&&!d.known[e.p]&&!R.isTrump(e.c,d.ctx)){
+      var t2=t.cards.slice(0,i+1); if(t2[R.winner(t2,d.ctx,false)].p!==e.p) d.hint[e.p]=d.known[w0];
+    }
+  }
+}
+
+async function finishTrick(){
+  var d=G.D, isLast=d.tricks.length===d.handSize-1;
+  var wi=R.winner(d.trick,d.ctx,isLast), w=d.trick[wi].p;
+  var aug=R.augen(d.trick.map(function(e){return e.c;}));
+  var t={cards:d.trick.slice(),w:w};
+  inferHints(d,t);
+  UI.win=wi; render(); await think(0.9);
+  UI.collect=w; render(); await anim(450); UI.collect=null; UI.win=null;
+  d.tricks.push(t); d.trick=[]; d.turn=w;
+  addLog(pname(w)+' '+(w===0?'gewinnst':'gewinnt')+' den Stich ('+aug+' Augen).', w===0?'me':'');
+  if(G.cfg.help) UI.explain=Help.explainTrick(t,wi,isLast);
+  if(d.type==='hochzeit'&&d.clarified===null){
+    var k=d.tricks.length;
+    if(w!==d.hz){
+      d.re.push(w); d.known[w]='re'; d.clarified=k; d.offset=k-1;
+      for(var j=0;j<4;j++) if(!d.known[j]) d.known[j]='kontra';
+      bubble(w,'Partner!'); addLog(pname(w)+(w===0?' bist':' ist')+' durch den ersten Fremdstich Partner von '+pname(d.hz)+' (Re).','warn');
+    } else if(k>=3){
+      d.type='hzSolo'; d.clarified=k; d.offset=k-1;
+      for(var j2=0;j2<4;j2++) if(j2!==d.hz) d.known[j2]='kontra';
+      addLog(pname(d.hz)+' hat die ersten drei Stiche selbst gewonnen und spielt allein (wie ein Solo).','warn');
+    }
+  }
+  render();
+}
+
+/* ---------- Ansagen ---------- */
+function partyOf(s){ return G.D.re.indexOf(s)>=0?'re':'kontra'; }
+function annOption(s){
+  var d=G.D; if(!d||d.phase!=='play') return 0;
+  if(d.type==='hochzeit'&&d.clarified===null) return 0;
+  var P=partyOf(s), O=P==='re'?'kontra':'re', own=d.ann[P], opp=d.ann[O];
+  if(own>=5) return 0;
+  var L=own+1, hc=d.hands[s].length, H=d.handSize, off=d.offset||0;
+  if(hc>=H-L-off&&hc>0) return L;
+  if(own===0&&opp>=1&&hc>=H-opp-off-1&&hc>0) return 1;
+  return 0;
+}
+function annDeadline(s,L){ var d=G.D; var need=d.handSize-L-(d.offset||0); return need; }
+function annLabel(s,L){ if(L===1) return partyOf(s)==='re'?'Re':'Kontra'; return ANN_LBL[L]; }
+function doAnnounce(s,L){
+  var d=G.D, P=partyOf(s); if(annOption(s)!==L) return;
+  d.ann[P]=L; d.known[s]=P; var lbl=annLabel(s,L); d.annBy[s].push(lbl);
+  bubble(s,lbl+'!'); Sound.play(760,.12);
+  addLog(pname(s)+' sagt „'+lbl+'“'+(L===1?'':' ab')+'.','warn');
+}
+
+/* ---------- Spielende ---------- */
+async function endGame(){
+  var d=G.D; d.phase='done'; UI.busy=true;
+  var res=scoreGame(d,G.cfg);
+  if(res.check!==240) console.warn('Augen-Kontrollsumme stimmt nicht:',res.check);
+  G.players.forEach(function(p,i){ p.total=(Number(p.total)||0)+(Number(res.pts[i])||0); });
+  res.no=G.history.length+1; res.label=gameLabel(d); res.re=d.re.slice(); res.bock=d.bock;
+  G.history.push({no:res.no,label:res.label,pts:res.pts.slice(),bock:d.bock,re:d.re.slice(),aug:res.aug,win:res.win});
+  var trig=[];
+  if(!d.pflicht&&d.bock) G.bockLeft=Math.max(0,G.bockLeft-1);
+  if(G.cfg.rules.bock){
+    if(res.tie) trig.push('120:120');
+    if(res.ann.re>=1&&res.ann.ko>=1) trig.push('Re und Kontra angesagt');
+    if(trig.length){ G.bockLeft+=4*trig.length; addLog('Bockrunde ausgelöst ('+trig.join(', ')+'): Die nächsten '+G.bockLeft+' Spiele zählen doppelt.','warn'); }
+  }
+  res.bockTrig=trig;
+  if(d.type==='solo'&&d.pflicht) G.players[d.re[0]].soloDone=true;
+  if(!d.pflicht){ G.gameNo++; G.dealer=(G.dealer+1)%4; }
+  UI.lastResult=res;
+  addLog('Spielende: Re '+res.aug.re+' – Kontra '+res.aug.ko+' Augen. '+(res.win?(res.win==='re'?'Re':'Kontra')+' gewinnt.':'Keine Partei hat gewonnen.'),'sys');
+  save(); render();
+  showResult(res);
+}
+function gameLabel(d){
+  if(d.type==='solo') return d.solo.label+' ('+pname(d.re[0])+')';
+  if(d.type==='hochzeit') return 'Hochzeit ('+pname(d.hz)+')';
+  if(d.type==='hzSolo') return 'Hochzeit ohne Partner ('+pname(d.re[0])+')';
+  if(d.type==='armut') return 'Armut ('+pname(d.poor)+' + '+pname(d.rich)+')';
+  if(d.type==='stilleHZ') return 'Stille Hochzeit ('+pname(d.re[0])+')';
+  return 'Normalspiel';
+}
+function endSession(){ G.over=true; store(SAVE_KEY,null); render(); showEnd(); }
+
+/* ---------- Menschliche Eingaben ---------- */
+function askVorbehalt(o){ return waitFor(function(res){ UI.choiceResolve=res; showVorbehalt(o); }); }
+function askArmut(poor){ return waitFor(function(res){ UI.choiceResolve=res; showArmutAsk(poor); }); }
+function humanReturn(){
+  var d=G.D; d.phase='armutReturn'; UI.armutSel=[];
+  return waitFor(function(res){ UI.choiceResolve=res; UI.busy=false; render(); }).then(function(r){ d.phase='armut'; UI.busy=true; return r; });
+}
+function onCardTap(id){
+  var d=G.D; if(!d) return;
+  var card=null; d.hands[0].forEach(function(c){ if(c.id===id) card=c; });
+  if(!card) return;
+  if(d.phase==='armutReturn'){
+    var i=UI.armutSel.indexOf(id);
+    if(i>=0) UI.armutSel.splice(i,1); else if(UI.armutSel.length<3) UI.armutSel.push(id);
+    render(); return;
+  }
+  if(d.phase!=='play'||d.turn!==0||!UI.humanResolve) { if(d.phase==='play'&&d.turn!==0) toast('Warte, bis du am Zug bist.'); return; }
+  var legal=R.legal(d.hands[0],d.trick,d.ctx), ok=legal.some(function(c){return c.id===id;});
+  if(!ok){ toast(Help.illegalReason(card)); return; }
+  if(UI.sel===id){ playHuman(card); return; }
+  UI.sel=id; render();
+}
+function playHuman(card){ if(!UI.humanResolve) return; var r=UI.humanResolve; UI.humanResolve=null; r(card); }
+
+/* =========================================================
+   5) HILFEMODUS & TUTORIAL
+   ========================================================= */
+var Help={
+  illegalReason:function(card){
+    var d=G.D,x=d.ctx,lead=d.trick[0].c,le=R.eff(lead,x);
+    if(le==='T'){
+      return 'Es wurde Trumpf ausgespielt – du musst Trumpf bedienen. '+(R.isTrump(card,x)?'':cname(card)+' ist kein Trumpf.');
+    }
+    var extra='';
+    if(R.isTrump(card,x)&&card.s===le) extra=' Achtung: '+cname(card)+' ist Trumpf und zählt nicht als '+SUIT_NAME[le]+'!';
+    return 'Es wurde '+SUIT_NAME[le]+' angespielt – du hast noch '+SUIT_NAME[le]+' und musst bedienen.'+extra;
+  },
+  explainTrick:function(t,wi,isLast){
+    var d=G.D,x=d.ctx,w=t.cards[wi],lead=t.cards[0].c,le=R.eff(lead,x),we=R.eff(w.c,x);
+    var aug=R.augen(t.cards.map(function(e){return e.c;}));
+    var who=w.p===0?'Du gewinnst':pname(w.p)+' gewinnt';
+    var why;
+    var dullen=t.cards.filter(function(e){return R.isDulle(e.c,x);}).length;
+    if(dullen===2&&R.isDulle(w.c,x)){ var firstD=-1; t.cards.forEach(function(e,i){ if(firstD<0&&R.isDulle(e.c,x)) firstD=i; }); why= wi===firstD?'zwei Dullen im Stich – nach der gewählten Regel gewinnt die zuerst gespielte.':'zwei Dullen im Stich – nach der Hausregel sticht die zweite Dulle die erste.'; }
+    else if(le!=='T'&&we==='T') why=SUIT_NAME[le]+' wurde angespielt, '+cname(w.c)+' ist Trumpf und sticht jede Fehlfarbe.';
+    else if(le==='T') why=cname(w.c)+' ist der höchste Trumpf in diesem Stich.';
+    else why=cname(w.c)+' ist die höchste '+SUIT_NAME[le]+'-Karte und niemand hat gestochen.';
+    var s=who+' mit '+cname(w.c)+': '+why+' Der Stich bringt '+aug+' Augen.';
+    if(aug>=40&&G.cfg.rules.sonder&&!isSoloish(d)) s+=' Das ist ein Doppelkopf (mind. 40 Augen) – ein Sonderpunkt!';
+    t.cards.forEach(function(e){ if(R.isFox(e.c,x)&&e.p!==w.p) s+=' Der Fuchs von '+pname(e.p)+' landet in diesem Stich.'; });
+    return s;
+  },
+  partyText:function(){
+    var d=G.D; if(!d||!(d.phase==='play'||d.phase==='done')) return '';
+    if(d.type==='hochzeit'&&d.clarified===null) return d.hz===0?'Du spielst Hochzeit (Re) – Partner wird gesucht':'Hochzeit: Wer den ersten Fremdstich macht, wird Re';
+    var P=partyOf(0), v=AI.view(0,'medium'), partner=null;
+    if(!isSoloish(d)) for(var j=1;j<4;j++) if(v[j]===P) partner=j;
+    if(isSoloish(d)) return P==='re'?'Du spielst allein (Re) gegen alle':'Du spielst Kontra gegen '+pname(d.re[0]);
+    return 'Du bist '+(P==='re'?'Re':'Kontra')+(partner!==null?' · Partner: '+pname(partner):' · Partner noch unbekannt');
+  }
+};
+
+function coachShow(text,targetId,btn){
+  return waitFor(function(res){
+    var c=$('coach'), tgt=targetId?$(targetId):null;
+    document.querySelectorAll('.spot').forEach(function(e){e.classList.remove('spot');});
+    if(tgt){ tgt.classList.add('spot'); try{ tgt.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} }
+    c.innerHTML='<p>'+text+'</p><div class="actions"><button type="button" id="coachOk">'+(btn||'Weiter')+'</button></div>';
+    c.classList.remove('hidden');
+    var place=function(){
+      if(tgt){ var r=tgt.getBoundingClientRect(), h=c.offsetHeight, vh=window.innerHeight;
+        if(r.top>h+20) c.style.top=Math.max(8,r.top-h-12)+'px';
+        else if(vh-r.bottom>h+20) c.style.top=(r.bottom+12)+'px';
+        else c.style.top=Math.max(8,(vh-h)/2)+'px';
+      } else c.style.top=Math.max(8,(window.innerHeight-c.offsetHeight)/2)+'px';
+    };
+    setTimeout(place,350); place();
+    $('coachOk').addEventListener('click',function(){
+      c.classList.add('hidden'); if(tgt) tgt.classList.remove('spot'); res(true);
+    });
+  });
+}
+async function coachOnce(key,text,target){ if(!G.tutorial||G.tutSeen[key]) return; G.tutSeen[key]=1; render(); await coachShow(text,target); }
+async function tutorialIntro(){
+  render();
+  await coachOnce('i1','<b>Willkommen zum Doppelkopf-Training!</b><br>Ihr seid vier Spieler in zwei geheimen Parteien: <b>Re</b> und <b>Kontra</b>. Es gibt 240 Augen – deine Partei braucht mindestens <b>121</b>.',null);
+  await coachOnce('i2','Das ist deine Hand. <b>Links stehen deine Trümpfe</b> (goldener Strich unten), sortiert vom höchsten zum niedrigsten. Rechts folgen die Fehlfarben Kreuz, Pik und Herz.','hand');
+  await coachOnce('i3','Die Trumpfreihenfolge kannst du jederzeit hier aufklappen: Ganz oben steht die <b>Herz-10 (Dulle)</b>, dann die vier <b>Damen</b>, die vier <b>Buben</b> und schließlich die <b>Karo-Karten</b>.','trumpDet');
+  await coachOnce('i4','Du hast eine <b>Kreuz-Dame</b> („die Alte“) – damit gehörst du zur <b>Re-Partei</b>! Wer die zweite Kreuz-Dame hat, ist dein Partner. Noch weiß das niemand.','hand');
+  await coachOnce('i5','Gleich wirst du gefragt, ob du einen <b>Vorbehalt</b> hast (z. B. ein Solo). Mit einem normalen Blatt antwortest du einfach <b>„Gesund“</b>.',null);
+}
+async function coachTurn(){
+  if(!G.tutorial) return;
+  var d=G.D,x=d.ctx,h=d.hands[0];
+  if(!d.trick.length&&d.tricks.length===0) await coachOnce('lead','Du spielst den ersten Stich aus. Ein guter Start ist ein <b>Fehl-Ass</b> wie das Kreuz-Ass – in der ersten Runde einer Farbe geht es meist sicher durch.<br><b>Bedienung:</b> Karte antippen = auswählen, nochmal antippen = ausspielen.','hand');
+  if(d.trick.length){
+    var le=R.eff(d.trick[0].c,x), has=h.some(function(c){return R.eff(c,x)===le;});
+    if(le==='T'&&has) await coachOnce('tf','Es wurde <b>Trumpf</b> ausgespielt – du musst Trumpf zugeben. Damen und Buben sind Trumpf und zählen <b>nicht</b> zu ihrer Farbe. Nicht erlaubte Karten sind ausgegraut.','hand');
+    else if(le!=='T'&&has) await coachOnce('ff','Es wurde <b>'+SUIT_NAME[le]+'</b> angespielt. Du hast noch '+SUIT_NAME[le]+' und <b>musst bedienen</b>. Ausgegraute Karten darfst du gerade nicht spielen – tippe sie an, dann siehst du den Grund.','hand');
+    else if(le!=='T'&&!has) await coachOnce('void','Du hast kein <b>'+SUIT_NAME[le]+'</b> mehr: Jetzt darfst du <b>stechen</b> (Trumpf spielen) oder eine beliebige Karte abwerfen.','hand');
+  }
+  if(annOption(0)===1&&partyOf(0)==='re') await coachOnce('ann','Du darfst jetzt <b>„Re“ ansagen</b>. Das verdoppelt den Einsatz (+2 Punkte), verrät aber deine Partei. Sag nur an, wenn dein Blatt stark ist. Das Zeitfenster schließt, sobald du deine zweite Karte gespielt hast.','btnrow');
+  var v=AI.view(0,'medium'), partner=null; for(var j=1;j<4;j++) if(v[j]==='re') partner=j;
+  if(partner!==null) await coachOnce('pt',pname(partner)+' hat sich als <b>Re</b> gezeigt – das ist dein Partner! Gewinnt dein Partner einen Stich sicher, gib ihm viele Augen („<b>schmieren</b>“), z. B. ein Ass oder eine 10.','seat'+partner);
+  if(d.tricks.length>=3) await coachOnce('tip','Unsicher? Der Button <b>„Tipp“</b> zeigt dir, was ein Profi spielen würde – mit Begründung.','btnrow');
+}
+
+/* =========================================================
+   6) DARSTELLUNG
+   ========================================================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function sgn(n){ n=Number(n)||0; return n>0?'+'+n:String(n); }
+function cardHTML(c,opts){
+  opts=opts||{};
+  if(!c) return '<div class="card empty"></div>';
+  if(opts.back) return '<div class="card back"></div>';
+  var red=c.s==='he'||c.s==='ka', sym=SUIT_SYM[c.s], lbl=RANK_LBL[c.r];
+  var face=c.r==='K'||c.r==='D'||c.r==='B';
+  var cls='card s-'+c.s+' '+(red?'red ':'')+(opts.cls||'');
+  var mid=face?'<div class="mid face"><span>'+lbl+'<small>'+sym+'</small></span></div>':'<div class="mid">'+sym+'</div>';
+  var sn={kr:'KR',pi:'PIK',he:'',ka:''}[c.s];
+  return '<div class="'+cls+'"'+(opts.attrs||'')+' aria-label="'+esc(cname(c))+'"><div class="ix">'+lbl+'<small>'+sym+'</small>'+(sn?'<span class="sn">'+sn+'</span>':'')+'</div>'+mid+'<div class="ix br">'+lbl+'<small>'+sym+'</small></div></div>';
+}
+function bubble(s,text){
+  var el=$('bub'+s); if(!el) return;
+  el.textContent=text; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+function toast(m){ var t=document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t); setTimeout(function(){t.remove();},2900); }
+
+function render(){
+  if(!G) return;
+  var d=G.D, len=G.cfg.length;
+  $('hInfo').textContent=(G.tutorial?'Tutorial':'Spiel '+Math.min(G.gameNo+1,len||9999)+(len?'/'+len:''))+(G.bockLeft?' · Bock: '+G.bockLeft:'');
+  $('bHelp').textContent='Hilfe: '+(G.cfg.help?'an':'aus');
+  for(var s=1;s<4;s++) renderSeat(s);
+  renderCenter(); renderBar(); renderHand(); renderSide();
+}
+function partyTag(s){
+  var d=G.D; if(!d) return '';
+  var k=d.known[s]; if(s===0&&(d.phase==='play'||d.phase==='done')) k=AI.selfParty(0);
+  if(k==='re') return '<span class="tag re">Re</span>';
+  if(k==='kontra') return '<span class="tag ko">Kontra</span>';
+  return '<span class="tag unk">?</span>';
+}
+function renderSeat(s){
+  var d=G.D, el=$('seat'+s).querySelector('.seatin'); if(!d){ el.innerHTML=''; return; }
+  var turn=(d.phase==='play'&&d.turn===s&&d.trick.length<4);
+  var n=d.hands[s].length, mini='';
+  for(var i=0;i<Math.min(n,12);i++) mini+='<i></i>';
+  var tags=(G.dealer===s?'<span class="tag dl" title="Geber">G</span>':'')+partyTag(s)+
+    (d.annBy[s].length?'<span class="tag an">'+esc(d.annBy[s].join(' · '))+'</span>':'')+
+    (d.schweinShown&&d.schwein===s?'<span class="tag sw">🐷</span>':'');
+  el.innerHTML='<div class="seatbox'+(turn?' turn':'')+'"><div class="sname">'+esc(pname(s))+'</div><div>'+tags+'</div><div class="mini">'+mini+'</div><div class="cnt">'+n+' Karten · '+sgn(G.players[s].total)+'</div></div>';
+}
+function renderCenter(){
+  var d=G.D, el=$('center'); if(!d){ el.innerHTML=''; return; }
+  var label=d.phase==='vorbehalt'?'Vorbehalte werden abgefragt …':gameLabel(d);
+  if(d.bock) label+=' · Bock ×2';
+  if(d.ctx.schwein&&d.schweinShown) label+=' · Schweinchen';
+  var h='<div class="gtype">'+esc(label)+'</div>';
+  var trick=d.trick;
+  trick.forEach(function(e,i){
+    var cls='';
+    if(UI.fx===e.p&&i===trick.length-1) cls='fx-'+POS[e.p];
+    if(UI.collect!==null&&UI.collect!==undefined) cls='go-'+POS[UI.collect];
+    if(UI.win===i&&UI.collect===null) cls+=' win';
+    h+='<div class="slot s-'+POS[e.p]+'">'+cardHTML(e.c,{cls:cls})+'</div>';
+  });
+  if(d.phase==='play'){
+    var msg=d.tricks.length+'/'+d.handSize+' Stiche';
+    if(G.cfg.help){ var a=augenByParty(); msg+=' · Augen Re '+a.re+' : '+a.ko+' Kontra'; }
+    h+='<div class="cmsg">'+msg+'</div>';
+  }
+  el.innerHTML=h;
+}
+function augenByParty(){
+  var d=G.D,r={re:0,ko:0};
+  d.tricks.forEach(function(t){ var a=R.augen(t.cards.map(function(e){return e.c;})); if(d.re.indexOf(t.w)>=0) r.re+=a; else r.ko+=a; });
+  return r;
+}
+function hintText(){
+  var d=G.D; if(!d) return '';
+  if(d.phase==='vorbehalt') return 'Vorbehaltsabfrage läuft …';
+  if(d.phase==='armut') return 'Armut wird abgewickelt …';
+  if(d.phase==='armutReturn') return 'Wähle 3 Karten, die du an '+pname(d.poorPending)+' zurückgibst ('+UI.armutSel.length+'/3).';
+  if(d.phase==='done') return 'Spiel beendet.';
+  if(d.trick.length===4) return 'Stich wird eingesammelt …';
+  if(d.turn!==0) return pname(d.turn)+' ist am Zug …';
+  if(!UI.humanResolve) return '';
+  if(!d.trick.length) return 'Du spielst aus: Karte antippen und nochmal antippen (oder „Ausspielen“).';
+  var le=R.eff(d.trick[0].c,d.ctx);
+  return 'Du bist dran. Angespielt: '+(le==='T'?'Trumpf':SUIT_NAME[le])+'.';
+}
+function renderBar(){
+  var d=G.D;
+  $('hint').textContent=hintText();
+  var info='';
+  if(d&&(d.phase==='play'||d.phase==='done')){
+    info+='<span><b>'+esc(Help.partyText())+'</b></span>';
+    if(d.ann.re||d.ann.kontra) info+='<span>Ansagen: Re '+(d.ann.re?ANN_LBL[d.ann.re].replace('Re/Kontra','✓'):'–')+' · Kontra '+(d.ann.kontra?ANN_LBL[d.ann.kontra].replace('Re/Kontra','✓'):'–')+'</span>';
+  }
+  $('infoline').innerHTML=info;
+  var b='';
+  if(d&&d.phase==='play'&&d.turn===0&&UI.humanResolve){
+    var L=annOption(0);
+    if(L){
+      var lbl=annLabel(0,L), dl=annDeadline(0,L);
+      b+='<span class="annwrap"><button type="button" class="annbtn'+(partyOf(0)==='re'?'':' ko')+'" data-act="ann" data-l="'+L+'">'+esc(lbl)+' ansagen</button><button type="button" class="qbtn" data-act="rules" data-sec="r-ansagen" aria-label="Erklärung Ansagen">?</button></span>';
+      if(G.cfg.help) UI.annHint='„'+lbl+'“ ist möglich, solange du noch mindestens '+Math.max(0,dl)+' Karten auf der Hand hast (du hast '+d.hands[0].length+').';
+    } else UI.annHint='';
+    b+='<button type="button" data-act="playsel"'+(UI.sel?'':' disabled')+'>Ausspielen</button>';
+    b+='<button type="button" class="sec" data-act="tip">💡 Tipp</button>';
+  }
+  if(d&&d.phase==='armutReturn') b+='<button type="button" data-act="armutok"'+(UI.armutSel.length===3?'':' disabled')+'>3 Karten zurückgeben</button>';
+  if(d&&d.tricks.length) b+='<button type="button" class="sec" data-act="lasttrick">Letzter Stich</button>';
+  $('btnrow').innerHTML=b;
+  var ex='';
+  if(UI.tip) ex+='<div class="explain tip">💡 '+UI.tip+'</div>';
+  if(G.cfg.help&&UI.annHint&&d&&d.turn===0&&UI.humanResolve) ex+='<div class="explain">📣 '+esc(UI.annHint)+'</div>';
+  if(G.cfg.help&&UI.explain) ex+='<div class="explain">'+esc(UI.explain)+'</div>';
+  $('explain').innerHTML=ex;
+  if(d){ $('trumpRow').innerHTML=R.trumpOrder(d.ctx).filter(function(c){return d.handSize===12||c.r!=='N';}).map(function(c){return cardHTML(c);}).join('')+
+      '<div class="note" style="width:100%">Fehlfarben: '+R.fehlOrderText(d.ctx)+(d.ctx.kind==='fleischlos'?' (kein Trumpf)':'')+'</div>'; }
+}
+function renderHand(){
+  var d=G.D, el=$('hand'); if(!d){ el.innerHTML=''; return; }
+  var x=d.ctx;
+  var hand=R.sortHand(d.hands[0],x), n=hand.length;
+  var canPlay=d.phase==='play'&&d.turn===0&&!!UI.humanResolve;
+  var legal=canPlay?R.legal(d.hands[0],d.trick,d.ctx).map(function(c){return c.id;}):null;
+  var W=el.clientWidth||window.innerWidth, vh=window.innerHeight;
+  var narrow=W<600, perRow=narrow?Math.ceil(n/2):n, cw;
+  if(narrow) cw=Math.min(78,(W-12-(perRow-1)*4)/Math.max(perRow,1));
+  else cw=Math.min(92,W/(perRow*0.73+0.27+0.2));
+  cw=Math.max(40,Math.min(cw,vh*0.17));
+  el.style.setProperty('--w',cw.toFixed(1)+'px');
+  el.className='handwrap '+(narrow?'hand-grid':'hand-fan');
+  var rows=[]; for(var i=0;i<n;i+=perRow) rows.push(hand.slice(i,i+perRow));
+  var html='';
+  rows.forEach(function(row){
+    html+='<div class="hrow">';
+    row.forEach(function(c,i){
+      var cls='play ';
+      if(G.cfg.help&&R.isTrump(c,x)) cls+='trump ';
+      if(canPlay&&legal.indexOf(c.id)<0) cls+='dis ';
+      var sel=UI.sel===c.id||(d.phase==='armutReturn'&&UI.armutSel.indexOf(c.id)>=0);
+      if(sel) cls+='sel ';
+      var rot=narrow?0:(i-(row.length-1)/2)*1.6, ty=narrow?0:Math.abs(i-(row.length-1)/2)*Math.abs(i-(row.length-1)/2)*0.9;
+      var style=' style="transform:translateY('+((sel?-16:0)+ty).toFixed(1)+'px) rotate('+rot.toFixed(1)+'deg)"';
+      html+=cardHTML(c,{cls:cls,attrs:' data-act="card" data-id="'+c.id+'" role="button" tabindex="0"'+style});
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+function renderSide(){
+  $('slist').innerHTML=G.players.map(function(p,i){ return '<li class="'+(i===0?'me':'')+'"><span>'+esc(p.name)+(G.cfg.rules.pflicht?(p.soloDone?' ✓Solo':''):'')+'</span><span class="'+(p.total>0?'pos':p.total<0?'neg':'')+'">'+sgn(p.total)+'</span></li>'; }).join('');
+  $('log').innerHTML=G.log.slice(0,150).map(function(l){return '<li class="'+l.c+'">'+esc(l.t)+'</li>';}).join('');
+}
+
+/* ---------- Modale Fenster ---------- */
+function showModal(html,wide){ var m=$('modal'); m.onclick=null; m.className='modal'+(wide?' wide':''); m.innerHTML=html; $('overlay').classList.remove('hidden'); m.scrollTop=0; }
+function hideModal(){ $('overlay').classList.add('hidden'); }
+function resolveChoice(v){ var r=UI.choiceResolve; UI.choiceResolve=null; hideModal(); if(r) r(v); }
+
+function showVorbehalt(o){
+  var d=G.D, hand=R.sortHand(d.hands[0],mkCtx('normal','ka',G.cfg.rules));
+  var h='<h2>'+(o.forced?'Vorführung: Pflichtsolo':'Gesund oder Vorbehalt?')+'</h2><div class="mhand">'+hand.map(function(c){return cardHTML(c);}).join('')+'</div>';
+  if(o.forced) h+='<p class="note">Die vereinbarte Spielzahl ist erreicht und du hast noch kein Pflichtsolo gespielt. Wähle jetzt dein Solo – du kommst raus.</p>';
+  h+='<div class="choices">';
+  if(!o.forced){
+    h+='<button type="button" data-act="vb" data-v="gesund">Gesund</button>';
+    if(o.hochzeit) h+='<button type="button" class="sec" data-act="vb" data-v="hochzeit">Hochzeit</button>';
+    if(o.armut) h+='<button type="button" class="sec" data-act="vb" data-v="armut">Armut</button>';
+    if(o.schmeissen) h+='<button type="button" class="sec" data-act="vb" data-v="schmeissen">Schmeißen</button>';
+  }
+  h+='</div><h3 style="margin:.8rem 0 .3rem;font-size:1rem">Solo ansagen <button type="button" class="qbtn" data-act="rules" data-sec="r-soli" aria-label="Erklärung Soli">?</button></h3><div class="choices">';
+  SOLOS.forEach(function(so){ h+='<button type="button" class="sec" data-act="vb" data-v="solo:'+so.id+'">'+so.label+'<br><small style="font-weight:400">'+so.desc+'</small></button>'; });
+  h+='</div>';
+  if(G.cfg.help){
+    var rec=AI.vorbehalt(0,o,'hard');
+    var rl=rec.t==='solo'?soloById(rec.solo).label:{gesund:'Gesund',hochzeit:'Hochzeit',armut:'Armut',schmeissen:'Schmeißen'}[rec.t];
+    h+='<div class="explain tip" style="margin-top:.7rem">💡 Empfehlung: <b>'+rl+'</b> – '+esc(rec.why)+'</div>';
+    if(o.hochzeit) h+='<p class="note">Du hast beide Kreuz-Damen. Sagst du „Gesund“, spielst du eine <b>stille Hochzeit</b> – allein gegen alle, gewertet wie ein Solo.</p>';
+  }
+  showModal(h);
+}
+function showArmutAsk(poor){
+  var h='<h2>Armut von '+esc(pname(poor))+'</h2><p>'+esc(pname(poor))+' hat höchstens drei Trümpfe und bietet 3 Karten an (alle Trümpfe). Nimmst du an, bekommst du die 3 Karten, gibst 3 beliebige zurück und spielst mit '+esc(pname(poor))+' zusammen als <b>Re</b>.</p>';
+  h+='<div class="mhand">'+R.sortHand(G.D.hands[0],mkCtx('normal','ka',G.cfg.rules)).map(function(c){return cardHTML(c);}).join('')+'</div>';
+  if(G.cfg.help){ var a=AI.armutAccept(0,'hard'); h+='<div class="explain tip">💡 '+(a?'Dein Blatt hat viele hohe Trümpfe – Annehmen lohnt sich.':'Dein Blatt ist für eine Armut eher zu schwach – lieber ablehnen.')+'</div>'; }
+  h+='<div class="actions"><button type="button" class="sec" data-act="armutno">Ablehnen</button><button type="button" data-act="armutyes">Annehmen</button></div>';
+  showModal(h);
+}
+function showResult(res){
+  var d=G.D, h='<h2>Spiel '+res.no+': '+esc(res.label)+'</h2>';
+  h+='<p><b>Re '+res.aug.re+'</b> : <b>'+res.aug.ko+' Kontra</b> Augen → '+(res.win?'<b>'+(res.win==='re'?(res.soloish?'Solist':'Re'):'Kontra')+' gewinnt</b>':'<b>Keine Partei hat ihr Ziel erreicht</b>')+'</p>';
+  h+='<div class="scrollx"><table class="st"><tbody>';
+  res.items.forEach(function(it){ h+='<tr><td>'+esc(it[0])+'</td><td>'+sgn(it[1])+'</td></tr>'; });
+  res.sp.re.forEach(function(t){ h+='<tr><td>Sonderpunkt Re: '+esc(t)+'</td><td>'+(res.win==='ko'?'−1':'+1')+'</td></tr>'; });
+  res.sp.ko.forEach(function(t){ h+='<tr><td>Sonderpunkt Kontra: '+esc(t)+'</td><td>'+(res.win==='ko'?'+1':'−1')+'</td></tr>'; });
+  if(res.mult>1) h+='<tr><td>Bockspiel</td><td>×2</td></tr>';
+  if(res.soloish) h+='<tr><td>Solo: Solist erhält das Dreifache</td><td>×3</td></tr>';
+  h+='</tbody></table></div><div class="scrollx" style="margin-top:.6rem"><table class="st"><thead><tr><th>Spieler</th><th>Partei</th><th>Punkte</th><th>Gesamt</th></tr></thead><tbody>';
+  G.players.forEach(function(p,i){ var pr=res.re.indexOf(i)>=0?'Re':'Kontra'; h+='<tr><td>'+esc(p.name)+'</td><td>'+pr+'</td><td class="'+(res.pts[i]>0?'pos':res.pts[i]<0?'neg':'')+'">'+sgn(res.pts[i])+'</td><td><b>'+sgn(p.total)+'</b></td></tr>'; });
+  h+='</tbody></table></div>';
+  if(res.bockTrig&&res.bockTrig.length) h+='<p class="note">🐐 Bock ausgelöst ('+esc(res.bockTrig.join(', '))+'): Die nächsten Spiele zählen doppelt.</p>';
+  if(G.cfg.help) h+='<p class="note">So wird gerechnet: Der Spielwert ergibt sich aus „Gewonnen“, den Grenzen 90/60/30/schwarz, den Ansagen und dem Ausgleich der Sonderpunkte. Jeder der Gewinner bekommt ihn gutgeschrieben, die Verlierer verlieren ihn. <button type="button" class="qbtn" data-act="rules" data-sec="r-wertung">?</button></p>';
+  var last=G.tutorial||(G.cfg.length&&G.gameNo>=G.cfg.length&&!(G.cfg.rules.pflicht&&G.players.some(function(p){return !p.soloDone;})));
+  h+='<div class="actions"><button type="button" class="sec" data-act="peek">Tisch ansehen</button>';
+  h+=G.tutorial?'<button type="button" data-act="tutend">Tutorial abschließen</button>':last?'<button type="button" data-act="next">Zum Endergebnis</button>':'<button type="button" data-act="next">Nächstes Spiel</button>';
+  h+='</div>';
+  showModal(h);
+}
+function scoreTableHTML(){
+  var h='<div class="scrollx"><table class="st"><thead><tr><th>#</th>'+G.players.map(function(p){return '<th>'+esc(p.name)+'</th>';}).join('')+'</tr></thead><tbody>';
+  var run=[0,0,0,0];
+  G.history.forEach(function(g){ g.pts.forEach(function(v,i){run[i]+=v;}); h+='<tr><td>'+g.no+'. '+esc(g.label)+(g.bock?' 🐐':'')+'</td>'+run.map(function(v,i){return '<td><span class="'+(g.pts[i]>0?'pos':g.pts[i]<0?'neg':'')+'">'+sgn(g.pts[i])+'</span> / '+v+'</td>';}).join('')+'</tr>'; });
+  if(!G.history.length) h+='<tr><td colspan="5">Noch kein Spiel gewertet.</td></tr>';
+  h+='<tr class="tot"><td>Gesamt</td>'+G.players.map(function(p){return '<td>'+sgn(p.total)+'</td>';}).join('')+'</tr></tbody></table></div>';
+  return h;
+}
+function showScores(){ if(!G) return; showModal('<h2>Punktetabelle</h2>'+scoreTableHTML()+'<p class="note">Je Spiel: Punkte / laufende Summe · 🐐 = Bockspiel</p><div class="actions"><button type="button" data-act="close">Schließen</button></div>',true); }
+function showEnd(){
+  var order=G.players.map(function(p,i){return {p:p,i:i};}).sort(function(a,b){return b.p.total-a.p.total;});
+  var medals=['🥇','🥈','🥉','4.'];
+  var h='<h2>'+(order[0].i===0?'🎉 Du hast gewonnen!':esc(order[0].p.name)+' gewinnt!')+'</h2><ol style="list-style:none;padding:0;font-size:1.1rem">';
+  order.forEach(function(o,k){ h+='<li style="margin:.3rem 0">'+medals[k]+' <b>'+esc(o.p.name)+'</b> – '+sgn(o.p.total)+' Punkte</li>'; });
+  h+='</ol>'+scoreTableHTML()+'<div class="actions"><button type="button" class="sec" data-act="tomenu">Menü</button><button type="button" data-act="again">Neue Runde</button></div>';
+  showModal(h,true);
+}
+function showLastTrick(){
+  var d=G.D; if(!d||!d.tricks.length) return;
+  var t=d.tricks[d.tricks.length-1];
+  var h='<h2>Letzter Stich</h2><div class="ltrick">'+t.cards.map(function(e){return '<div>'+cardHTML(e.c,{cls:e.p===t.w?'win':''})+esc(pname(e.p))+'</div>';}).join('')+'</div>';
+  h+='<p>'+esc(pname(t.w))+' hat den Stich gewonnen ('+R.augen(t.cards.map(function(e){return e.c;}))+' Augen).</p><div class="actions"><button type="button" data-act="close">Schließen</button></div>';
+  showModal(h);
+}
+
+/* =========================================================
+   7) SPIELREGELN (ausführlich)
+   ========================================================= */
+function C(s,r){ return cardHTML({s:s,r:r,id:'x'}); }
+function rb(on){ return on?'<span class="on">aktiv</span>':'<span class="off">aus</span>'; }
+function rulesHTML(){
+  var r=(G&&G.cfg.rules)||readRules(), N=!r.ohne9;
+  var toc=[['r-ziel','Ziel'],['r-karten','Karten & Augen'],['r-trumpf','Trumpf & Fehl'],['r-parteien','Parteien'],['r-stich','Stich & Bedienen'],['r-vorbehalt','Vorbehalte'],['r-hochzeit','Hochzeit'],['r-soli','Soli'],['r-ansagen','Ansagen'],['r-wertung','Wertung'],['r-sonder','Sonderpunkte'],['r-haus','Hausregeln'],['r-tipps','Strategietipps']];
+  var h='<div class="rules"><h2>Doppelkopf – Spielregeln</h2><div class="toc">'+toc.map(function(t){return '<button type="button" class="sec" data-act="goto" data-sec="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
+  h+='<h3 id="r-ziel">Ziel des Spiels</h3><p>Doppelkopf spielen vier Personen in <b>zwei Parteien zu je zwei Spielern</b> – <b>Re</b> und <b>Kontra</b>. Wer mit wem spielt, ist zu Beginn geheim. Im Spiel stecken insgesamt <b>240 Augen</b>. Die Re-Partei gewinnt mit mindestens <b>121 Augen</b>, Kontra reichen <b>120</b>. Aus Sieg, Ansagen und Sonderpunkten ergibt sich der Spielwert, der auf dem Punktezettel landet. Nach der vereinbarten Spielzahl gewinnt, wer die meisten Punkte hat.</p>';
+  h+='<h3 id="r-karten">Karten und Augen</h3><p>Gespielt wird mit '+(N?'<b>48 Karten</b> (mit Neunen, je Spieler 12)':'<b>40 Karten</b> (ohne Neunen, je Spieler 10)')+'. Jede Karte gibt es <b>zweimal</b>.</p><div class="cards">'+C('kr','A')+C('kr','Z')+C('kr','K')+C('kr','D')+C('kr','B')+(N?C('kr','N'):'')+'</div>';
+  h+='<div class="scrollx"><table class="st"><thead><tr><th>Karte</th><th>Ass</th><th>10</th><th>König</th><th>Dame</th><th>Bube</th><th>9</th></tr></thead><tbody><tr><td>Augen</td><td>11</td><td>10</td><td>4</td><td>3</td><td>2</td><td>0</td></tr></tbody></table></div>';
+  h+='<h3 id="r-trumpf">Trumpf und Fehlfarben</h3><p>Im Normalspiel gibt es <b>26 Trümpfe</b>'+(N?'':' (ohne Neunen 24)')+'. Von hoch nach niedrig:</p><div class="cards">'+R.trumpOrder(mkCtx('normal','ka',r)).filter(function(c){return N||c.r!=='N';}).map(function(c){return cardHTML(c);}).join('')+'</div>';
+  h+='<p>Zur besseren Unterscheidung ist <b>Kreuz grün</b> ♣ und <b>Pik schwarz</b> ♠ gedruckt; zusätzlich steht bei beiden „KR“ bzw. „PIK“ klein unter dem Kartenwert. Die <b>Herz-10 („Dulle“)</b> ist der höchste Trumpf. Danach folgen die Damen (Kreuz, Pik, Herz, Karo), die Buben in derselben Reihenfolge und zuletzt die übrigen Karo-Karten. Das Karo-Ass heißt <b>„Fuchs“</b>, der Kreuz-Bube <b>„Karlchen“</b> und die Kreuz-Dame <b>„die Alte“</b>.</p>';
+  h+='<p>Alle übrigen Karten sind <b>Fehlfarben</b>: Kreuz und Pik mit Ass, 10, König'+(N?', 9':'')+' sowie Herz mit Ass, König'+(N?', 9':'')+' (die Herz-10 ist ja Trumpf). Wichtig: <b>Damen und Buben gehören nicht zu ihrer Farbe</b>, sondern immer zum Trumpf.</p>';
+  h+='<h3 id="r-parteien">Die Parteien</h3><p>Die beiden Spieler mit einer <b>Kreuz-Dame</b> bilden <b>Re</b>, die anderen beiden <b>Kontra</b>. Niemand weiß zu Beginn, wer sein Partner ist. Erkennbar wird das, wenn jemand die Kreuz-Dame spielt oder „Re“ bzw. „Kontra“ ansagt. Wer beide Kreuz-Damen hat, kann eine <b>Hochzeit</b> ansagen oder still allein spielen.</p>';
+  h+='<h3 id="r-stich">Ablauf eines Stichs – Bedienpflicht</h3><p>Der Spieler links vom Geber spielt die erste Karte aus, dann folgen alle im Uhrzeigersinn. <b>Du musst bedienen:</b> Wurde Trumpf gespielt, musst du Trumpf zugeben; wurde eine Fehlfarbe gespielt, musst du diese Farbe zugeben (Damen und Buben zählen nicht dazu!). Nur wer nicht bedienen kann, darf <b>stechen</b> (Trumpf spielen) oder eine beliebige Karte <b>abwerfen</b>.</p><p>Den Stich gewinnt der höchste Trumpf. Ohne Trumpf gewinnt die höchste Karte der angespielten Farbe. Bei <b>zwei gleichen Karten</b> gewinnt die zuerst gespielte'+(r.dulle!=='first'?' – <b>Ausnahme Dulle</b> (siehe Hausregeln)':'')+'. Wer den Stich gewinnt, spielt als Nächstes aus.</p>';
+  h+='<div class="ex"><b>Beispiel:</b> Anna spielt das Pik-Ass aus. Ben hat kein Pik mehr und sticht mit der Karo-9 (Trumpf). Ben gewinnt den Stich, obwohl die Karo-9 eine niedrige Karte ist – Trumpf schlägt jede Fehlfarbe. Clara muss Pik bedienen, falls sie Pik hat, auch wenn sie dadurch verliert.</div>';
+  h+='<h3 id="r-vorbehalt">Gesund oder Vorbehalt</h3><p>Vor dem ersten Stich sagt jeder der Reihe nach <b>„Gesund“</b> (normales Spiel) oder <b>„Vorbehalt“</b>. Vorbehalte sind: Solo, Hochzeit'+(r.armut?', Armut':'')+((r.schm9||r.schmK)?', Schmeißen':'')+'. Es gilt: Schmeißen vor Solo vor Armut vor Hochzeit; bei Gleichstand gewinnt, wer früher an der Reihe ist.</p>';
+  if(r.armut) h+='<p id="r-armut"><b>Armut</b>'+rb(true)+': Wer höchstens drei Trümpfe hat, kann Armut anmelden und schiebt drei Karten (alle Trümpfe, aufgefüllt mit Fehl) zur Seite. Reihum darf jeder annehmen. Wer annimmt, nimmt die Karten auf, gibt drei beliebige zurück und spielt mit dem Armen zusammen <b>Re</b>. Nimmt niemand an, wird neu gegeben.</p>';
+  if(r.schm9||r.schmK) h+='<p><b>Schmeißen</b>'+rb(true)+': Mit '+[r.schm9?'fünf oder mehr Neunen':'',r.schmK?'fünf oder mehr Königen':''].filter(Boolean).join(' oder ')+' darfst du die Karten zurückgeben – es wird neu gegeben.</p>';
+  h+='<h3 id="r-hochzeit">Hochzeit</h3><p>Wer beide Kreuz-Damen hat, kann <b>Hochzeit</b> ansagen. Partner wird, wer in den <b>ersten drei Stichen</b> als Erster einen Stich gegen den Hochzeiter gewinnt (Fremdstich). Gewinnt der Hochzeiter die ersten drei Stiche selbst, spielt er allein – gewertet wie ein Solo. Bis der Partner feststeht, sind keine Ansagen möglich; danach verschieben sich die Ansagefristen um die Anzahl der Klärungsstiche minus eins.</p><p>Wer mit beiden Kreuz-Damen „Gesund“ sagt, spielt eine <b>stille Hochzeit</b>: allein gegen drei, die anderen ahnen nichts. Gewertet wird sie wie ein Solo.</p>';
+  h+='<h3 id="r-soli">Soli</h3><p>Bei einem Solo spielt einer allein (Re) gegen drei (Kontra). Gewinnt der Solist, bekommt er den <b>dreifachen</b> Spielwert, jeder Gegner verliert den einfachen – und umgekehrt. Sonderpunkte gibt es im Solo nicht.</p><ul>';
+  SOLOS.forEach(function(so){ var x=mkCtx(so.kind,so.suit,r); h+='<li><b>'+so.label+'</b>: '+so.desc+'. <div class="cards">'+R.trumpOrder(x).filter(function(c){return N||c.r!=='N';}).slice(0,14).map(function(c){return cardHTML(c);}).join('')+'</div></li>'; });
+  h+='</ul><p><b>Pflichtsolo</b>'+rb(r.pflicht)+': Jeder muss in einer Runde mit fester Spielzahl ein Solo spielen. Beim ersten Solo eines Spielers (Pflichtsolo) kommt der Solist selbst raus, und das Spiel zählt nicht zur Spielzahl. Wer bis zum Schluss kein Solo gespielt hat, muss am Ende eins spielen (<b>Vorführung</b>). Weitere Soli sind Lustsoli.</p>';
+  h+='<h3 id="r-ansagen">Ansagen und Absagen</h3><p>Mit <b>„Re“</b> bzw. <b>„Kontra“</b> behauptest du, dass deine Partei gewinnt. Das bringt <b>+2 Punkte</b> und verrät deine Partei. Mit <b>Absagen</b> versprichst du mehr: <b>„Keine 90“</b> (Gegner bekommen weniger als 90 Augen), „Keine 60“, „Keine 30“, „Schwarz“ (Gegner bekommen keinen Stich). Jede Absage bringt +1, muss aber auch erreicht werden – sonst verliert man.</p>';
+  h+='<div class="ex"><b>Zeitfenster ('+(N?'12':'10')+' Karten):</b> „Re/Kontra“ nur, solange du noch mindestens '+(N?11:9)+' Karten hast (also vor deiner zweiten Karte). „Keine 90“ mit mindestens '+(N?10:8)+' Karten, „Keine 60“ mit '+(N?9:7)+', „Keine 30“ mit '+(N?8:6)+', „Schwarz“ mit '+(N?7:5)+'. Auf eine gegnerische Ansage darfst du noch eine Karte später mit Re/Kontra <b>erwidern</b>. Bei einer Hochzeit verschieben sich alle Fristen. In diesem Spiel kannst du nur ansagen, wenn du selbst am Zug bist.</div>';
+  h+='<h3 id="r-wertung">Wertung mit Rechenbeispielen</h3><p><b>Wer gewinnt?</b> Re braucht 121 Augen, Kontra 120. Hat nur Kontra angesagt, braucht Kontra 121 und Re reichen 120. Bei einer eigenen Absage gelten 151 (keine 90), 181 (keine 60), 211 (keine 30) bzw. alle Stiche (schwarz). Hat der Gegner abgesagt, genügen 90/60/30 Augen bzw. ein Stich, um seine Absage zu widerlegen.</p>';
+  h+='<div class="scrollx"><table class="st"><thead><tr><th>Bestandteil</th><th>Punkte</th></tr></thead><tbody><tr><td>Gewonnen</td><td>1</td></tr><tr><td>Gegner unter 90 / 60 / 30 Augen</td><td>je +1</td></tr><tr><td>Gegner schwarz</td><td>+1</td></tr><tr><td>Re angesagt / Kontra angesagt</td><td>je +2</td></tr><tr><td>Jede Absage (keine 90 … schwarz)</td><td>je +1</td></tr><tr><td>Gegen die Alten (Kontra gewinnt im Normalspiel)</td><td>+1</td></tr><tr><td>Sonderpunkte (Differenz beider Parteien)</td><td>±</td></tr><tr><td>Bockspiel'+rb(r.bock)+'</td><td>×2</td></tr></tbody></table></div>';
+  h+='<div class="ex"><b>Beispiel 1:</b> Re sagt „Re“ an und gewinnt mit 165 : 75 Augen. Wert: Gewonnen 1 + unter 90 1 + Re angesagt 2 = <b>4</b>. Beide Re-Spieler bekommen +4, beide Kontra-Spieler −4.</div>';
+  h+='<div class="ex"><b>Beispiel 2:</b> Kontra gewinnt mit 128 Augen, niemand hat angesagt, Re hat einen Fuchs gefangen. Wert: Gewonnen 1 + gegen die Alten 1 − 1 Sonderpunkt von Re = <b>1</b>. Kontra je +1, Re je −1.</div>';
+  h+='<div class="ex"><b>Beispiel 3 (Solo):</b> Der Solist gewinnt ein Damensolo mit 190 Augen. Wert: Gewonnen 1 + unter 90 1 + unter 60 1 = 3. Der Solist erhält 3 × 3 = <b>+9</b>, jeder Gegner −3.</div>';
+  h+='<h3 id="r-sonder">Sonderpunkte (nur Normalspiel, Hochzeit, Armut)'+rb(r.sonder)+'</h3><ul><li><b>Fuchs gefangen:</b> Gewinnt eine Partei einen Stich, in dem ein Karo-Ass (Fuchs) der Gegner liegt, gibt es +1.'+(r.schwein?' Bei Schweinchen gibt es keinen Fuchs.':'')+'</li><li><b>Doppelkopf:</b> Ein Stich mit mindestens 40 Augen bringt +1.</li><li><b>Karlchen:</b> Wer den letzten Stich mit dem Kreuz-Buben gewinnt, bekommt +1.</li>'+(r.karlFang?'<li><b>Karlchen gefangen</b>'+rb(true)+': Wird ein gegnerischer Kreuz-Bube im letzten Stich gefangen, gibt es +1.</li>':'')+'</ul>';
+  h+='<h3 id="r-haus">Hausregeln in diesem Spiel</h3><p>Diese Varianten sind am Küchentisch verbreitet, gehören aber nicht zu den DKV-Turnierregeln. Du kannst sie im Menü einzeln ein- und ausschalten.</p><ul>';
+  h+='<li><b>Ohne Neunen</b>'+rb(r.ohne9)+': 40 Karten, 10 pro Spieler – schneller und trumpflastiger.</li>';
+  h+='<li><b>Zweite Dulle sticht die erste</b>'+rb(r.dulle!=='first')+': Fallen beide Herz-10 in einen Stich, gewinnt die zweite'+(r.dulle==='notLast'?' (außer im letzten Stich)':r.dulle==='always'?' (auch im letzten Stich)':'')+'.</li>';
+  h+='<li><b>Schweinchen</b>'+rb(r.schwein)+': Wer beide Karo-Asse hat, besitzt die höchsten Trümpfe – noch über der Dulle. Sie werden beim ersten Ausspielen bekannt gemacht. Nicht im Solo.</li>';
+  h+='<li><b>Superschweinchen</b>'+rb(r.superS)+': Gibt es Schweinchen und hält jemand beide Karo-9, stechen diese sogar die Schweinchen (nur mit Neunen).</li>';
+  h+='<li><b>Armut</b>'+rb(r.armut)+': siehe Vorbehalte.</li><li><b>Schmeißen</b>'+rb(r.schm9||r.schmK)+': bei 5 Neunen'+' bzw. 5 Königen neu geben.</li>';
+  h+='<li><b>Bockrunden</b>'+rb(r.bock)+': Bei 120:120 oder wenn Re <i>und</i> Kontra angesagt wurden, zählen die nächsten 4 Spiele doppelt (mehrere Auslöser addieren sich).</li>';
+  h+='<li><b>Karlchen gefangen</b>'+rb(r.karlFang)+': siehe Sonderpunkte.</li><li><b>Pflichtsolo</b>'+rb(r.pflicht)+': siehe Soli.</li></ul>';
+  h+='<h3 id="r-tipps">Strategietipps für Einsteiger</h3><ul><li><b>Fehl-Asse früh spielen:</b> In der ersten Runde einer Farbe kommen Asse meist durch.</li><li><b>Schmieren:</b> Gewinnt dein Partner sicher, gib ihm Augen (Ass, 10). Liegt der Gegner vorn, gib wenig.</li><li><b>Fuchs schützen:</b> Spiel dein Karo-Ass nicht in einen Stich, den der Gegner gewinnt.</li><li><b>Kurze Farben abbauen:</b> Wer in einer Farbe frei ist, kann später stechen.</li><li><b>Re zeigen:</b> Als Re mit gutem Blatt die Kreuz-Dame früh spielen – dann weiß dein Partner Bescheid.</li><li><b>Ansagen mit Augenmaß:</b> Ab etwa 7 Trümpfen mit 3 hohen (Dulle, Damen) lohnt „Re“ oft.</li><li><b>Mitzählen:</b> Merke dir, welche hohen Trümpfe schon gefallen sind – dann weißt du, wann deine Karte die höchste ist.</li></ul>';
+  h+='<div class="actions"><button type="button" data-act="close">Schließen</button></div></div>';
+  return h;
+}
+function showRules(sec){
+  showModal(rulesHTML(),true);
+  if(sec) setTimeout(function(){ var e=document.getElementById(sec); if(e) e.scrollIntoView({block:'start'}); },60);
+}
+
+/* =========================================================
+   8) MENÜ, EINSTELLUNGEN, EREIGNISSE
+   ========================================================= */
+var RULE_DEFS=[
+  ['ohne9','Ohne Neunen','40 Karten, 10 pro Spieler'],
+  ['sonder','Sonderpunkte','Fuchs, Doppelkopf, Karlchen'],
+  ['schwein','Schweinchen','Beide Karo-Asse = höchste Trümpfe'],
+  ['superS','Superschweinchen','Beide Karo-9 stechen die Schweinchen'],
+  ['armut','Armut','Max. 3 Trümpfe – Karten schieben'],
+  ['schm9','Schmeißen bei 5 Neunen','Neu geben'],
+  ['schmK','Schmeißen bei 5 Königen','Neu geben'],
+  ['pflicht','Pflichtsolo','Jeder muss ein Solo spielen (feste Spielzahl)'],
+  ['bock','Bockrunden','Bei 120:120 oder Re+Kontra: 4 Spiele doppelt'],
+  ['karlFang','Karlchen gefangen','Sonderpunkt für gefangenen Kreuz-Buben']
+];
+var PRESETS={
+  dkv:{ohne9:false,sonder:true,schwein:false,superS:false,armut:false,schm9:false,schmK:false,pflicht:true,bock:false,karlFang:false,dulle:'first'},
+  haus:{ohne9:false,sonder:true,schwein:true,superS:false,armut:true,schm9:true,schmK:false,pflicht:false,bock:true,karlFang:true,dulle:'notLast'},
+  wild:{ohne9:false,sonder:true,schwein:true,superS:true,armut:true,schm9:true,schmK:true,pflicht:true,bock:true,karlFang:true,dulle:'always'}
+};
+function buildRuleList(){
+  $('ruleList').innerHTML=RULE_DEFS.map(function(r){ return '<label class="rl"><input type="checkbox" id="r_'+r[0]+'"><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span></label>'; }).join('');
+}
+function setRules(r){ RULE_DEFS.forEach(function(d){ $('r_'+d[0]).checked=!!r[d[0]]; }); $('rDulle').value=r.dulle||'first'; }
+function readRules(){ var r={}; RULE_DEFS.forEach(function(d){ r[d[0]]=$('r_'+d[0]).checked; }); r.dulle=$('rDulle').value; if(r.ohne9){ r.superS=false; r.schm9=false; } return r; }
+function readCfg(){
+  var c={name:($('mName').value||'').trim().slice(0,14)||'Du',diff:$('mDiff').value,speed:$('mSpeed').value,length:parseInt($('mLen').value,10)||0,help:$('mHelp').checked,rules:readRules()};
+  if(['easy','medium','hard'].indexOf(c.diff)<0) c.diff='medium';
+  if(SPEED[c.speed]===undefined) c.speed='normal';
+  store(CFG_KEY,c); return c;
+}
+function applyCfgToMenu(c){
+  if(!c) { setRules(PRESETS.haus); return; }
+  $('mName').value=c.name||'Du'; $('mDiff').value=c.diff||'medium'; $('mSpeed').value=c.speed||'normal';
+  $('mLen').value=String(c.length===undefined?12:c.length); $('mHelp').checked=c.help!==false; setRules(c.rules||PRESETS.haus);
+}
+function showScreen(w){
+  $('menu').classList.toggle('hidden',w!=='menu'); $('game').classList.toggle('hidden',w!=='game');
+  ['bScores','bMenu','bHelp'].forEach(function(id){ $(id).classList.toggle('hidden',w!=='game'); });
+  if(w==='menu'){ $('hInfo').textContent=''; $('bResume').classList.toggle('hidden',!load(SAVE_KEY)); hideModal(); $('coach').classList.add('hidden'); }
+}
+function resume(){
+  var s=load(SAVE_KEY); if(!s||!s.players) return;
+  GEN++; G=s; UI.sel=null; UI.humanResolve=null; UI.choiceResolve=null; UI.explain=''; UI.tip='';
+  showScreen('game'); addLog('Spielstand geladen.','sys');
+  var d=G.D;
+  if(d&&d.phase==='play') safe(runPlay());
+  else if(d&&d.phase==='done'&&UI.lastResult===null){ render(); safe(nextGame()); }
+  else safe(nextGame());
+}
+var Sound={ctx:null,on:false,
+  init:function(){ try{ if(!this.ctx){ var AC=window.AudioContext||window.webkitAudioContext; if(AC) this.ctx=new AC(); } if(this.ctx&&this.ctx.state==='suspended') this.ctx.resume(); }catch(e){} },
+  play:function(f,dur){ if(!this.on||!this.ctx) return; try{ var t=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain(); dur=dur||0.07; o.frequency.value=f||500; g.gain.setValueAtTime(0.07,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur); o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t+dur+0.02); }catch(e){} }
+};
+/* =========================================================
+   9) KNEIPENMUSIK – live erzeugt (Web Audio) + eigene Titel
+   ========================================================= */
+var Music=(function(){
+  var ctx=null,master=null,bus=null,rev=null,timer=null,style='off',vol=0.45,step=0,next=0,bar=0,seed=1,noiseBuf=null,amb=null;
+  var KEY='dk-music';
+  function rn(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
+  function pick(a){ return a[Math.floor(rn()*a.length)]; }
+  function hz(m){ return 440*Math.pow(2,(m-69)/12); }
+  function init(){
+    if(ctx) return true; var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+    ctx=new AC(); master=ctx.createGain(); master.gain.value=0;
+    var comp=ctx.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=3; master.connect(comp); comp.connect(ctx.destination);
+    bus=ctx.createGain(); bus.connect(master);
+    rev=ctx.createConvolver(); var len=Math.floor(ctx.sampleRate*1.3), ir=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(var c=0;c<2;c++){ var d=ir.getChannelData(c); for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3); }
+    rev.buffer=ir; var rg=ctx.createGain(); rg.gain.value=.22; rev.connect(rg); rg.connect(master); return true;
+  }
+  function noise(){ if(noiseBuf) return noiseBuf; var n=ctx.sampleRate*3; noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate); var d=noiseBuf.getChannelData(0); for(var i=0;i<n;i++) d[i]=Math.random()*2-1; return noiseBuf; }
+  function out(node,wet){ node.connect(bus); if(wet) node.connect(rev); }
+  function tone(t,m,dur,o){ o=o||{}; var g=ctx.createGain(),os=ctx.createOscillator(),gain=o.gain||.1,a=o.a||.005,r=o.r||.2;
+    os.type=o.type||'triangle'; os.frequency.value=hz(m); os.detune.value=o.det||0; var last=os;
+    if(o.cut){ var f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=o.cut; f.Q.value=o.q||.7; os.connect(f); last=f; }
+    if(o.vib){ var l=ctx.createOscillator(),lg=ctx.createGain(); l.frequency.value=o.vibF||5.5; lg.gain.value=o.vib; l.connect(lg); lg.connect(os.detune); l.start(t); l.stop(t+dur+r+.05); }
+    last.connect(g); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+a);
+    if(o.decay) g.gain.exponentialRampToValueAtTime(Math.max(.0001,gain*o.decay),t+a+dur); else g.gain.setValueAtTime(gain,t+Math.max(a,dur));
+    g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(a,dur)+r); out(g,o.wet!==false); os.start(t); os.stop(t+dur+r+.05); }
+  /* verstimmtes Kneipenklavier: zwei leicht gegeneinander verstimmte Saiten */
+  function piano(t,m,dur,gain){ gain*=1.7; [-11,9].forEach(function(d){ tone(t,m,dur,{type:'triangle',gain:gain,a:.003,r:.35,det:d,cut:2600,decay:.25}); });
+    tone(t,m+12,dur*.3,{type:'sine',gain:gain*.25,a:.003,r:.2,decay:.2}); }
+  function accordion(t,notes,dur,gain){ notes.forEach(function(m){ [-8,8].forEach(function(d){ tone(t,m,dur,{type:'sawtooth',gain:gain,a:.02,r:.08,det:d,cut:1900,vib:7,vibF:5.8}); }); }); }
+  function tuba(t,m,dur,gain){ tone(t,m,dur,{type:'sawtooth',gain:gain,a:.02,r:.1,cut:420,q:1.2}); tone(t,m,dur,{type:'sine',gain:gain*.8,a:.02,r:.1}); }
+  function hiss(t,o){ o=o||{}; var s=ctx.createBufferSource(); s.buffer=noise(); var f=ctx.createBiquadFilter(); f.type=o.type||'highpass'; f.frequency.value=o.freq||7000; f.Q.value=o.q||.7;
+    var g=ctx.createGain(),gain=o.gain||.05; g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.0001,t+(o.dur||.06));
+    s.connect(f); f.connect(g); out(g,!!o.wet); s.start(t,Math.random()*2); s.stop(t+(o.dur||.06)+.05); }
+  function kick(t,gain){ var o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.setValueAtTime(110,t); o.frequency.exponentialRampToValueAtTime(48,t+.12);
+    g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+.3); o.connect(g); out(g,false); o.start(t); o.stop(t+.35); }
+  function clink(t){ [2637,3520,4186].forEach(function(f,k){ var o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=f*(1+rn()*.03);
+    g.gain.setValueAtTime(.018/(k+1),t); g.gain.exponentialRampToValueAtTime(.0001,t+.5); o.connect(g); out(g,true); o.start(t); o.stop(t+.55); }); }
+  /* Stimmengemurmel im Hintergrund */
+  function ambienceOn(){ if(amb) return; var s=ctx.createBufferSource(); s.buffer=noise(); s.loop=true;
+    var f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=520; f.Q.value=.9;
+    var g=ctx.createGain(); g.gain.value=.022; var l=ctx.createOscillator(),lg=ctx.createGain(); l.frequency.value=.35; lg.gain.value=.01; l.connect(lg); lg.connect(g.gain);
+    s.connect(f); f.connect(g); g.connect(bus); s.start(); l.start(); amb={s:s,l:l,g:g}; }
+  function ambienceOff(){ if(!amb) return; try{ amb.s.stop(); amb.l.stop(); }catch(e){} amb=null; }
+
+  /* ---- Kneipenklavier: Boogie-Woogie / Honky-Tonk in C, 16tel bei 132 BPM ---- */
+  var KK={st:60/132/4,spb:16,prog:[48,48,48,48,53,53,48,48,55,53,48,55]};
+  function klavier(t,s){ var root=KK.prog[bar%12], st=KK.st, sw=(s%2?st*.33:0);
+    var walk=[0,4,7,9,10,9,7,4];
+    if(s%2===0) piano(t,root-12+walk[(s/2)%8],st*1.6,.05);
+    if(s===2||s===6||s===10||s===14){ var ch=[root+16,root+19,root+22]; ch.forEach(function(m){ piano(t+sw,m,st*1.2,.022); }); }
+    if(s%4===3&&rn()<.55){ var sc=[0,3,4,7,9,10,12,15,16]; piano(t+sw,root+24+pick(sc),st*1.4,.028); }
+    if(s%8===0&&rn()<.35){ piano(t,root+27,st,.025); piano(t+st*.5,root+28,st*2,.03); }
+    if(s===0||s===8) hiss(t,{type:'lowpass',freq:180,gain:.06,dur:.15});
+    if(s%4===2) hiss(t+sw,{gain:.022,dur:.05,freq:6500});
+    if(rn()<.012) clink(t);
+  }
+  /* ---- Stimmungsmusik: Schunkelwalzer mit Akkordeon und Tuba, 3/4 bei 176 BPM ---- */
+  var SW={st:60/176,spb:3,prog:[[43,[67,71,74]],[43,[67,71,74]],[50,[66,69,74]],[50,[66,69,72]],[50,[66,69,72]],[50,[66,69,72]],[43,[67,71,74]],[43,[67,71,74]],
+    [43,[67,71,74]],[43,[67,71,74]],[48,[67,72,76]],[48,[67,72,76]],[50,[66,69,74]],[50,[66,69,72]],[43,[67,71,74]],[43,[67,71,74]]],
+    mel:[[74,3],[79,2],[78,1],[76,3],[74,3],[72,3],[71,2],[72,1],[74,6],[71,3],[72,2],[74,1],[76,3],[78,3],[79,6],[74,3],[76,2],[74,1],[72,3],[71,3],[69,6],[67,3],[69,3],[71,3],[72,3],[74,6],[79,3],[78,3],[76,3],[74,3],[71,6]]};
+  var swPos=0,swLeft=0;
+  function schunkel(t,s){ var c=SW.prog[bar%16], root=c[0], ch=c[1], st=SW.st;
+    if(s===0){ tuba(t,root-12+(bar%2?7:0),st*.9,.12); kick(t,.22); }
+    else { accordion(t,ch,st*.7,.012); hiss(t,{gain:.03,dur:.05,freq:5000}); }
+    if(swLeft<=0){ var n=SW.mel[swPos%SW.mel.length]; swPos++; swLeft=n[1]; accordion(t,[n[0]+12],st*n[1]*.92,.022); }
+    swLeft--;
+    if(bar%8===7&&s===2&&rn()<.6) clink(t);
+  }
+  /* ---- Feierabendbier: ruhiger Kneipen-Blues, Klavier und Besen, 84 BPM ---- */
+  var FB={st:60/84/4,spb:16,prog:[[45,[57,60,64,67]],[50,[57,60,62,66]],[45,[57,60,64,67]],[52,[56,59,62,65]]]};
+  function feierabend(t,s){ var c=FB.prog[bar%4], root=c[0], ch=c[1], st=FB.st, sw=(s%2?st*.33:0);
+    if(s===0) piano(t,root-12,st*7,.05); if(s===8) piano(t,root-5,st*7,.04);
+    if(s===4||s===12) ch.forEach(function(m,k){ piano(t+sw+k*.012,m,st*3,.02); });
+    if(s%4===2&&rn()<.4) piano(t+sw,pick([69,72,74,76,79]),st*2.5,.026);
+    hiss(t+sw,{gain:s%4===0?.02:.01,dur:.12,freq:3500,type:'bandpass',q:.4});
+    if(rn()<.01) clink(t);
+  }
+  var STY={klavier:{f:klavier,st:KK.st,spb:KK.spb},schunkel:{f:schunkel,st:SW.st,spb:SW.spb},feierabend:{f:feierabend,st:FB.st,spb:FB.spb}};
+  function tick(){ var S2=STY[style]; if(!S2) return;
+    while(next<ctx.currentTime+.25){ try{ S2.f(next,step); }catch(e){} step++; if(step>=S2.spb){ step=0; bar++; } next+=S2.st; } }
+  function fade(to,sec){ var t=ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value,t); master.gain.linearRampToValueAtTime(to,t+sec); }
+  /* eigene Musik */
+  var audio=null,tracks=[],ti=0,url=null,memOnly=false,onChange=function(){};
+  function db(){ return new Promise(function(res,rej){ try{ var r=indexedDB.open('dk-musik',1);
+    r.onupgradeneeded=function(){ r.result.createObjectStore('t',{keyPath:'id',autoIncrement:true}); };
+    r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); }
+  function loadTracks(){ return db().then(function(d){ return new Promise(function(res,rej){ var q=d.transaction('t').objectStore('t').getAll(); q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; }); })
+    .then(function(r){ tracks=r||[]; return tracks; }).catch(function(){ memOnly=true; return tracks; }); }
+  function addFiles(files){ var p=Promise.resolve();
+    files.forEach(function(f){ if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name)) return;
+      p=p.then(function(){ var rec={name:f.name.replace(/\.[^.]+$/,''),blob:f};
+        if(memOnly){ rec.id=Date.now()+Math.random(); tracks.push(rec); return; }
+        return db().then(function(d){ return new Promise(function(res,rej){ var q=d.transaction('t','readwrite').objectStore('t').add(rec); q.onsuccess=function(){ rec.id=q.result; res(); }; q.onerror=function(){ rej(q.error); }; }); })
+          .then(function(){ tracks.push(rec); }).catch(function(){ memOnly=true; rec.id=Date.now()+Math.random(); tracks.push(rec); }); }); });
+    return p.then(function(){ return tracks; }); }
+  function removeTrack(id){ tracks=tracks.filter(function(t){ return t.id!==id; });
+    if(!memOnly) db().then(function(d){ d.transaction('t','readwrite').objectStore('t').delete(id); }).catch(function(){});
+    if(style==='eigene'){ if(!tracks.length) set('off'); else playTrack(ti%tracks.length); } onChange(); }
+  function playTrack(i){ if(!tracks.length) return; ti=(i+tracks.length)%tracks.length;
+    if(!audio){ audio=new Audio(); audio.addEventListener('ended',function(){ playTrack(ti+1); }); }
+    if(url) URL.revokeObjectURL(url); url=URL.createObjectURL(tracks[ti].blob); audio.src=url; audio.volume=vol; audio.play().catch(function(){}); onChange(); }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({style:style,vol:vol})); }catch(e){} }
+  function set(s){ var was=style; style=s; save();
+    if(was==='eigene'&&s!=='eigene'&&audio) audio.pause();
+    if(ctx&&STY[was]&&!STY[s]){ fade(0,.6); setTimeout(function(){ if(!STY[style]) ambienceOff(); },700); }
+    if(s==='eigene'){ if(!tracks.length){ style='off'; save(); onChange(); return false; } playTrack(ti); return true; }
+    if(!STY[s]){ onChange(); return true; }
+    if(!init()) return false; if(ctx.state==='suspended') ctx.resume();
+    step=0; bar=0; swPos=0; swLeft=0; seed=Math.floor(Math.random()*1e6)+1; ambienceOn();
+    if(STY[was]){ fade(0,.3); next=ctx.currentTime+.35; setTimeout(function(){ if(style===s) fade(vol*.9,.9); },330); }
+    else { next=ctx.currentTime+.1; fade(vol*.9,1.4); }
+    if(!timer) timer=setInterval(tick,25); onChange(); return true; }
+  function setVol(v){ vol=v; save(); if(ctx&&STY[style]) fade(vol*.9,.15); if(audio) audio.volume=vol; }
+  function saved(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ if(ctx) ctx.suspend(); if(audio&&style==='eigene') audio.pause(); }
+    else { if(ctx&&STY[style]) ctx.resume(); if(audio&&style==='eigene') audio.play().catch(function(){}); } });
+  return {set:set,setVol:setVol,saved:saved,loadTracks:loadTracks,addFiles:addFiles,removeTrack:removeTrack,next:function(){ playTrack(ti+1); },
+    get style(){ return style; },get vol(){ return vol; },get tracks(){ return tracks; },get current(){ return tracks[ti]; },get memOnly(){ return memOnly; },onChange:function(f){ onChange=f; }};
+})();
+var MUSIC_OPTS=[['off','🔇','Aus','Keine Musik'],
+  ['klavier','🎹','Kneipenklavier','Verstimmtes Honky-Tonk-Klavier im Boogie-Rhythmus'],
+  ['schunkel','🪗','Stimmungsmusik','Schunkelwalzer mit Akkordeon und Tuba – zum Mitwippen'],
+  ['feierabend','🍺','Feierabendbier','Ruhiger Kneipen-Blues mit Klavier und Besen'],
+  ['eigene','📁','Eigene Musik','Deine Audiodateien in Dauerschleife']];
+function musicBtnUpd(){ var o=MUSIC_OPTS.filter(function(x){ return x[0]===Music.style; })[0]||MUSIC_OPTS[0];
+  $('bMusic').textContent=Music.style==='off'?'🎵':o[1]; $('bMusic').title='Musik: '+o[2]; $('bMusic').classList.toggle('mon',Music.style!=='off'); }
+function showMusic(){
+  if(UI.choiceResolve){ toast('Bitte erst die Auswahl im Fenster treffen.'); return; }
+  var T=Music.tracks, h='<h2>🍺 Musik</h2><p class="note" style="margin-top:-.3rem">Die Kneipenstücke werden live im Browser gespielt – mit leisem Stimmengemurmel und gelegentlichem Gläserklirren.</p><div class="mopts">';
+  MUSIC_OPTS.forEach(function(o){ var n=o[0]==='eigene'?' ('+T.length+')':'';
+    h+='<button type="button" class="sec mopt'+(Music.style===o[0]?' msel':'')+'" data-mus="'+o[0]+'"><span class="mi">'+o[1]+'</span><span><b>'+o[2]+n+'</b><small>'+o[3]+'</small></span></button>'; });
+  h+='</div><div class="frow"><label for="mvol">Lautstärke</label><input type="range" id="mvol" min="0" max="100" value="'+Math.round(Music.vol*100)+'" style="flex:1;max-width:240px"></div>';
+  h+='<h3 style="margin:.5rem 0 .3rem;font-size:1rem">📁 Eigene Titel</h3>';
+  h+=T.length?'<ol class="mtracks">'+T.map(function(t){ return '<li'+(Music.style==='eigene'&&Music.current===t?' class="now"':'')+'>'+esc(t.name)+' <button type="button" class="sec" data-del="'+t.id+'">entfernen</button></li>'; }).join('')+'</ol>':'<p class="note">Noch keine eigenen Titel. Unterstützt: mp3, m4a, wav, ogg …</p>';
+  if(Music.memOnly) h+='<p class="note"><b>Hinweis:</b> Dein Browser erlaubt hier kein dauerhaftes Speichern – eigene Titel gelten nur für diese Sitzung.</p>';
+  h+='<div class="actions"><button type="button" class="sec" id="mAdd">➕ Titel hinzufügen</button>'+(Music.style==='eigene'&&T.length>1?'<button type="button" class="sec" id="mNext">⏭ Nächster</button>':'')+'<button type="button" id="mOk">Fertig</button></div>';
+    showModal(h);
+  $('modal').onclick=function(e){ var b=e.target.closest('button'); if(!b) return;
+    if(b.hasAttribute('data-mus')){ var v=b.getAttribute('data-mus'); if(v==='eigene'&&!Music.tracks.length){ $('mfile').click(); return; } Music.set(v); showMusic(); }
+    else if(b.hasAttribute('data-del')){ var id=b.getAttribute('data-del'),n=Number(id); Music.removeTrack(isNaN(n)?id:n); showMusic(); }
+    else if(b.id==='mAdd') $('mfile').click();
+    else if(b.id==='mNext'){ Music.next(); showMusic(); }
+    else if(b.id==='mOk'){ $('modal').onclick=null; hideModal(); if(G&&G.D&&G.D.phase==='done'&&UI.lastResult&&!G.over) showResult(UI.lastResult); else if(G&&G.over) showEnd(); } };
+  $('mvol').addEventListener('input',function(e){ Music.setVol(+e.target.value/100); });
+}
+function initMusic(){
+  Music.onChange(musicBtnUpd);
+  var sv=Music.saved(); if(sv.vol!=null) Music.setVol(sv.vol);
+  Music.loadTracks().then(function(){
+    var want=sv.style||'off'; if(want==='eigene'&&!Music.tracks.length) want='off';
+    musicBtnUpd();
+    if(want!=='off'){ $('bMusic').title='Musik startet beim ersten Tippen';
+      var go=function(){ document.removeEventListener('pointerdown',go,true); if(Music.style==='off') Music.set(want); };
+      document.addEventListener('pointerdown',go,true); } });
+  $('bMusic').addEventListener('click',showMusic);
+  $('mfile').addEventListener('change',function(e){ var n0=Music.tracks.length, fs=[].slice.call(e.target.files); e.target.value='';
+    Music.addFiles(fs).then(function(){ if(Music.tracks.length>n0){ Music.set('eigene'); toast('🎵 '+(Music.tracks.length-n0)+' Titel hinzugefügt'+(Music.memOnly?' (nur für diese Sitzung)':'')); }
+      else toast('Keine Audiodatei erkannt (mp3, m4a, wav, ogg …)');
+      if(!$('overlay').classList.contains('hidden')&&$('modal').querySelector('.mopts')) showMusic(); }); });
+}
+
+function applyTheme(t){ if(t) document.documentElement.setAttribute('data-theme',t); }
+function toggleTheme(){
+  var cur=document.documentElement.getAttribute('data-theme')||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  var n=cur==='dark'?'light':'dark'; applyTheme(n); store('dk-theme',n);
+  var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',n==='dark'?'#103426':'#1f6447');
+}
+
+function handleAct(act,el){
+  var d=G&&G.D;
+  switch(act){
+    case 'card': onCardTap(el.getAttribute('data-id')); break;
+    case 'playsel': if(d&&UI.sel){ var c=null; d.hands[0].forEach(function(k){ if(k.id===UI.sel) c=k; }); if(c) playHuman(c); } break;
+    case 'ann': if(d&&d.turn===0&&UI.humanResolve){ doAnnounce(0,parseInt(el.getAttribute('data-l'),10)); render(); } break;
+    case 'tip': if(d&&UI.humanResolve){ var ch=AI.choose(0,'hard'); UI.sel=ch.card.id; UI.tip='Profi-Tipp: <b>'+esc(cname(ch.card))+'</b> – '+esc(ch.why||'Solide Wahl in dieser Lage.')+' (Karte ist ausgewählt – nochmal antippen zum Spielen.)'; render(); } break;
+    case 'lasttrick': showLastTrick(); break;
+    case 'vb': var v=el.getAttribute('data-v'); resolveChoice(v.indexOf('solo:')===0?{t:'solo',solo:v.slice(5)}:{t:v}); break;
+    case 'armutyes': resolveChoice(true); break;
+    case 'armutno': resolveChoice(false); break;
+    case 'armutok': if(UI.armutSel.length===3&&UI.choiceResolve){ var ids=UI.armutSel.slice(), cs=d.hands[0].filter(function(c){return ids.indexOf(c.id)>=0;}); var r=UI.choiceResolve; UI.choiceResolve=null; UI.armutSel=[]; r(cs); } break;
+    case 'rules': if(UI.choiceResolve){ toast('Erst die Auswahl treffen – Regeln findest du auch oben unter „Regeln“.'); break; } showRules(el.getAttribute('data-sec')); break;
+    case 'goto': var e=document.getElementById(el.getAttribute('data-sec')); if(e) e.scrollIntoView({block:'start',behavior:'smooth'}); break;
+    case 'close': hideModal(); if(G&&G.D&&G.D.phase==='done'&&UI.lastResult&&!G.over) showResult(UI.lastResult); else if(G&&G.over) showEnd(); break;
+    case 'peek': hideModal(); toast('Tippe oben auf „Tabelle“ oder hier unten auf „Weiter“, um fortzufahren.'); showPeekBtn(); break;
+    case 'next': UI.lastResult=null; safe(nextGame()); break;
+    case 'tutend': store(TUT_KEY,true); GEN++; G=null; showScreen('menu'); toast('Tutorial abgeschlossen – viel Spaß beim echten Spiel!'); break;
+    case 'again': var cfg=G.cfg; store(SAVE_KEY,null); startSession(cfg,false); break;
+    case 'tomenu': GEN++; G=null; showScreen('menu'); break;
+  }
+}
+function showPeekBtn(){
+  var b=$('btnrow'); var x=document.createElement('button'); x.type='button'; x.textContent='Weiter zur Auswertung'; x.addEventListener('click',function(){ if(UI.lastResult) showResult(UI.lastResult); }); b.appendChild(x);
+}
+document.addEventListener('click',function(e){
+  Sound.init();
+  var el=e.target.closest?e.target.closest('[data-act]'):null; if(!el) return;
+  if(el.hasAttribute('disabled')) return;
+  handleAct(el.getAttribute('data-act'),el);
+});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'&&e.key!==' ') return;
+  var el=e.target.closest&&e.target.closest('.card[data-act]'); if(!el) return;
+  e.preventDefault(); handleAct('card',el);
+});
+document.querySelectorAll('[data-preset]').forEach(function(b){ b.addEventListener('click',function(){ setRules(PRESETS[b.getAttribute('data-preset')]); toast('Regelsatz übernommen.'); }); });
+$('bStart').addEventListener('click',function(){ store(SAVE_KEY,null); var c=readCfg(); if(!load(TUT_KEY)){ showModal('<h2>Erstes Mal Doppelkopf?</h2><p>Das Tutorial führt dich Schritt für Schritt durch ein Übungsspiel mit festen Karten. Es dauert etwa 10 Minuten.</p><div class="actions"><button type="button" class="sec" id="skipTut">Direkt spielen</button><button type="button" id="doTut">Tutorial starten</button></div>'); $('skipTut').addEventListener('click',function(){ store(TUT_KEY,true); hideModal(); startSession(c,false); }); $('doTut').addEventListener('click',function(){ hideModal(); startTutorial(); }); return; } startSession(c,false); });
+function startTutorial(){ var c=readCfg(); var t={name:c.name,diff:'medium',speed:c.speed==='instant'?'fast':c.speed,length:1,help:true,rules:JSON.parse(JSON.stringify(PRESETS.dkv))}; t.rules.pflicht=false; startSession(t,true); }
+$('bTut').addEventListener('click',startTutorial);
+$('bResume').addEventListener('click',resume);
+$('bRules').addEventListener('click',function(){ if(UI.choiceResolve){ toast('Bitte erst die Auswahl im Fenster treffen.'); return; } showRules(); });
+$('bRules2').addEventListener('click',function(){ showRules(); });
+$('bScores').addEventListener('click',function(){ if(UI.choiceResolve) return; showScores(); });
+$('bTheme').addEventListener('click',toggleTheme);
+$('bSound').addEventListener('click',function(){ Sound.init(); Sound.on=!Sound.on; $('bSound').textContent=Sound.on?'🔊':'🔇'; if(Sound.on) Sound.play(660); });
+$('bHelp').addEventListener('click',function(){ if(!G) return; G.cfg.help=!G.cfg.help; render(); toast('Hilfemodus '+(G.cfg.help?'an':'aus')); });
+$('bMenu').addEventListener('click',function(){ if(!G) return; if(!window.confirm('Zurück zum Menü? Der Spielstand wird zu Beginn deines Zugs gespeichert.')) return; GEN++; G=null; UI.choiceResolve=null; UI.humanResolve=null; showScreen('menu'); });
+$('overlay').addEventListener('click',function(e){ if(e.target.id==='overlay'&&!UI.choiceResolve&&!(G&&(G.over||(G.D&&G.D.phase==='done')))) hideModal(); });
+var rzT=null; window.addEventListener('resize',function(){ clearTimeout(rzT); rzT=setTimeout(function(){ if(G) renderHand(); },120); });
+window.addEventListener('orientationchange',function(){ setTimeout(function(){ if(G) renderHand(); },300); });
+
+(function init(){
+  var t=load('dk-theme'); if(t) applyTheme(t);
+  buildRuleList(); applyCfgToMenu(load(CFG_KEY));
+  var four=load('dk-four'); $('mFour').checked=!!four; document.documentElement.classList.toggle('four',!!four);
+  $('mFour').addEventListener('change',function(){ store('dk-four',$('mFour').checked); document.documentElement.classList.toggle('four',$('mFour').checked); });
+  $('bMusic2').addEventListener('click',showMusic);
+  initMusic();
+  showScreen('menu');
+})();
+</script>
+</body>
+</html>

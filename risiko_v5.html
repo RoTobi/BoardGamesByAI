@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Risiko – gegen den Computer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:radial-gradient(ellipse at 40% 30%,#173a5c,#081523 75%);color:#1e1e1e;overflow:hidden}
+#app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:8px;padding:8px;height:100vh;height:100dvh}
+#mapWrap{position:relative;touch-action:none;min-width:0;min-height:0;background:#143f63;border-radius:12px;overflow:hidden;box-shadow:0 10px 40px #000a,0 0 0 2px #c9a24a66}
+#map{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none;cursor:grab}#map.drag{cursor:grabbing}
+#zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#zoom button{width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;font-weight:bold;background:#f4f1e8e6;box-shadow:0 2px 8px #0006}
+#side{min-height:0;overflow:auto;background:#f4f1e8;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pl{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:8px;border:2px solid transparent;background:#fff}
+.pl.cur{border-color:#e9a400;background:#fff6d6}.pl.out{opacity:.4;text-decoration:line-through}
+.dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:1px solid #0006}
+.pl small{color:#555}.pl .r{margin-left:auto;text-align:right;font-size:12px}
+#status{background:#fff;border-radius:8px;padding:7px;font-weight:600;min-height:36px}
+#diceBox{display:flex;gap:4px;align-items:center;min-height:34px;flex-wrap:wrap}
+.die{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px;border:2px solid #333}
+.die.a{background:#d62828;color:#fff}.die.d{background:#fff}
+#ctl{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#ctl .full{grid-column:1/-1}
+button{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid #6b5f45;background:#fff;cursor:pointer}
+button:hover:not(:disabled){background:#ffe9a8}button:disabled{opacity:.42;cursor:not-allowed}
+button.pri{background:#2a7f62;color:#fff;border-color:#1c5a45}button.pri:hover:not(:disabled){background:#23694f}
+button.on{background:#ffd56b}
+button:focus-visible{outline:3px solid #e9a400;outline-offset:1px}
+.box{background:#fff;border-radius:8px;padding:6px;font-size:12.5px}
+#log{font-size:12px;flex:1 1 140px;min-height:140px;overflow:auto;background:#fff;border-radius:8px;padding:6px}
+#musicBox .row{gap:5px}#musicBox select{flex:1;min-width:0}#musicBox input[type=range]{width:80px;flex:0 0 80px}
+#musicBox button{padding:3px 8px}#mnow{color:#2a7f62;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mhint{color:#a06d00;display:block}
+@media (max-width:1000px){body{overflow:auto}#app{grid-template-columns:1fr;height:auto}#mapWrap{aspect-ratio:16/9}#side{overflow:visible}}
+#log div{border-bottom:1px solid #eee;padding:2px 0}
+#modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:50}
+#modal[hidden]{display:none}
+#mbox{background:#fff;border-radius:12px;padding:16px;max-width:560px;width:94vw;max-height:92vh;overflow:auto}
+#mbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#merr{color:#b00020;font-weight:600;margin-top:6px}
+.cardl label{display:block;padding:3px 0}
+input[type=range]{width:100%}
+select{font:inherit;padding:3px}
+svg .terr{cursor:pointer}
+svg .pulse{animation:pulse .9s infinite alternate}
+@keyframes pulse{from{stroke-opacity:.45}to{stroke-opacity:1}}
+</style></head>
+<body>
+<div id="app">
+ <div id="mapWrap"><div id="zoom"><button type="button" id="zIn" title="Hineinzoomen">+</button><button type="button" id="zOut" title="Herauszoomen">−</button><button type="button" id="zFit" title="Ganze Karte">⤢</button></div><svg id="map" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Weltkarte"></svg></div>
+ <div id="side">
+  <div class="row"><b style="font-size:17px">🌍 Risiko</b>
+   <span style="margin-left:auto">Tempo: <select id="speed"><option value="15">Turbo</option><option value="220" selected>Schnell</option><option value="650">Normal</option></select></span>
+   <button type="button" id="newBtn">Neu</button></div>
+  <div class="box" id="musicBox"><div class="row"><span title="Hintergrundmusik">🎵</span><select id="music" aria-label="Hintergrundmusik"><option value="off">Musik aus</option><option value="kampf">⚔️ Kampfmusik</option><option value="glorreich">👑 Glorreiche Musik</option><option value="duester">🌑 Düstere Musik</option><option value="eigene">📁 Eigene Musik (0)</option></select>
+   <input type="range" id="mvol" min="0" max="100" value="50" aria-label="Lautstärke"><button type="button" id="madd" title="Eigene Musik hinzufügen">➕</button><button type="button" id="mlist" title="Eigene Titel verwalten">☰</button><button type="button" id="mnext" title="Nächster Titel" hidden>⏭</button></div>
+   <small id="mnow"></small><small id="mhint" hidden>Tippe irgendwo, um die Musik zu starten</small><input type="file" id="mfile" accept="audio/*" multiple hidden></div>
+  <div id="players"></div>
+  <div id="status" aria-live="polite"></div>
+  <div id="diceBox"></div>
+  <div id="ctl"></div>
+  <div class="box" id="mission"></div>
+  <div class="box" id="cards"></div>
+  <div class="box" id="conts"></div>
+  <div id="log"></div>
+ </div>
+</div>
+<div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true"><div id="mbody"></div><div id="mbtns"></div></div></div>
+<script>
+'use strict';
+const HAS_DOM=typeof document!=='undefined';
+// ====================== Karte ======================
+const CONT={
+ na:{n:'Nordamerika',b:5,c:'#e3c770'},sa:{n:'Südamerika',b:2,c:'#e08f5c'},eu:{n:'Europa',b:5,c:'#7f9fd6'},
+ af:{n:'Afrika',b:3,c:'#c79a5a'},as:{n:'Asien',b:7,c:'#7fbf7f'},au:{n:'Australien',b:2,c:'#c08ad0'}};
+const CK=Object.keys(CONT);
+const TER=[
+ ['Alaska','na',62,92],['Nordwest-Territorium','na',150,80],['Grönland','na',330,50],['Alberta','na',140,148],['Ontario','na',212,152],['Quebec','na',282,145],
+ ['Weststaaten','na',150,218],['Oststaaten','na',228,228],['Mittelamerika','na',180,298],
+ ['Venezuela','sa',248,348],['Peru','sa',245,428],['Brasilien','sa',322,408],['Argentinien','sa',268,505],
+ ['Island','eu',418,108],['Skandinavien','eu',500,88],['Großbritannien','eu',418,178],['Nordeuropa','eu',498,172],['Ukraine','eu',592,138],
+ ['Westeuropa','eu',430,252],['Südeuropa','eu',510,238],
+ ['Nordafrika','af',462,338],['Ägypten','af',548,318],['Ostafrika','af',592,398],['Kongo','af',520,420],['Südafrika','af',540,505],['Madagaskar','af',632,498],
+ ['Ural','as',682,118],['Sibirien','as',750,76],['Jakutien','as',835,58],['Kamtschatka','as',925,78],['Irkutsk','as',812,135],['Mongolei','as',838,200],
+ ['Japan','as',938,192],['Afghanistan','as',668,205],['China','as',768,250],['Naher Osten','as',615,285],['Indien','as',702,312],['Siam','as',790,332],
+ ['Indonesien','au',800,420],['Neuguinea','au',905,408],['West-Australien','au',822,502],['Ost-Australien','au',915,492]];
+const N=TER.length,TI={};TER.forEach((t,i)=>TI[t[0]]=i);
+const EDGE_TXT=`Alaska|Nordwest-Territorium,Alaska|Alberta,Alaska|Kamtschatka,Nordwest-Territorium|Alberta,Nordwest-Territorium|Ontario,Nordwest-Territorium|Grönland,
+Grönland|Ontario,Grönland|Quebec,Grönland|Island,Alberta|Ontario,Alberta|Weststaaten,Ontario|Weststaaten,Ontario|Oststaaten,Ontario|Quebec,Quebec|Oststaaten,
+Weststaaten|Oststaaten,Weststaaten|Mittelamerika,Oststaaten|Mittelamerika,Mittelamerika|Venezuela,Venezuela|Peru,Venezuela|Brasilien,Peru|Brasilien,Peru|Argentinien,
+Brasilien|Argentinien,Brasilien|Nordafrika,Island|Großbritannien,Island|Skandinavien,Skandinavien|Großbritannien,Skandinavien|Nordeuropa,Skandinavien|Ukraine,
+Großbritannien|Nordeuropa,Großbritannien|Westeuropa,Nordeuropa|Ukraine,Nordeuropa|Südeuropa,Nordeuropa|Westeuropa,Ukraine|Südeuropa,Ukraine|Ural,Ukraine|Afghanistan,
+Ukraine|Naher Osten,Westeuropa|Südeuropa,Westeuropa|Nordafrika,Südeuropa|Naher Osten,Südeuropa|Ägypten,Südeuropa|Nordafrika,Nordafrika|Ägypten,Nordafrika|Ostafrika,
+Nordafrika|Kongo,Ägypten|Naher Osten,Ägypten|Ostafrika,Ostafrika|Naher Osten,Ostafrika|Kongo,Ostafrika|Südafrika,Ostafrika|Madagaskar,Kongo|Südafrika,
+Südafrika|Madagaskar,Ural|Sibirien,Ural|China,Ural|Afghanistan,Sibirien|Jakutien,Sibirien|Irkutsk,Sibirien|Mongolei,Sibirien|China,Jakutien|Kamtschatka,
+Jakutien|Irkutsk,Kamtschatka|Irkutsk,Kamtschatka|Mongolei,Kamtschatka|Japan,Irkutsk|Mongolei,Mongolei|Japan,Mongolei|China,Afghanistan|China,Afghanistan|Indien,
+Afghanistan|Naher Osten,China|Siam,China|Indien,Naher Osten|Indien,Indien|Siam,Siam|Indonesien,Indonesien|Neuguinea,Indonesien|West-Australien,
+Neuguinea|Ost-Australien,Neuguinea|West-Australien,West-Australien|Ost-Australien`;
+const EDGES=EDGE_TXT.split(',').map(s=>s.trim().split('|').map(n=>{if(!(n in TI))throw new Error('Unbekanntes Gebiet '+n);return TI[n]}));
+const ADJ=Array.from({length:N},()=>[]);EDGES.forEach(([a,b])=>{ADJ[a].push(b);ADJ[b].push(a)});
+const isAdj=(a,b)=>ADJ[a].includes(b);
+const CT={};CK.forEach(k=>CT[k]=TER.map((t,i)=>t[1]===k?i:-1).filter(i=>i>=0));
+const CBORDER={};CK.forEach(k=>CBORDER[k]=CT[k].filter(i=>ADJ[i].some(j=>TER[j][1]!==k)).length);
+
+// ====================== Weltkarte (Küstenlinien + Gebiete) ======================
+const MW=1600,MH=900;
+const LX0=lon=>(lon+170)*4.444,LY0=lat=>(84-lat)*6.43;
+// Lupe über Europa/Nahost, damit die kleinen Gebiete spielbar groß werden
+const MAGC=[LX0(14),LY0(50)],MAGR=150,MAGK=1.05;
+function proj(lon,lat){let x=LX0(lon),y=LY0(lat);const dx=x-MAGC[0],dy=y-MAGC[1],r=Math.hypot(dx,dy);
+ const f=1+MAGK*Math.exp(-(r/MAGR)*(r/MAGR));return[MAGC[0]+dx*f,MAGC[1]+dy*f]}
+// Saatpunkte der Gebiete (Länge, Breite) – Reihenfolge wie TER
+const SEED={'Alaska':[-152,64],'Nordwest-Territorium':[-112,65],'Grönland':[-41,73],'Alberta':[-116,54],'Ontario':[-91,51],'Quebec':[-71,52],
+ 'Weststaaten':[-113,40],'Oststaaten':[-84,37],'Mittelamerika':[-99,21],
+ 'Venezuela':[-66,5],'Peru':[-72,-12],'Brasilien':[-49,-10],'Argentinien':[-65,-36],
+ 'Island':[-19,65],'Skandinavien':[12.2,64.5],'Großbritannien':[-2.5,53.5],'Nordeuropa':[10.6,53.1],'Ukraine':[40.4,51.5],
+ 'Westeuropa':[0.1,46.1],'Südeuropa':[18.1,46.6],
+ 'Nordafrika':[-6.2,16.2],'Ägypten':[18.9,27.1],'Ostafrika':[45.1,9.4],'Kongo':[16.9,-14.2],'Südafrika':[28.2,-27.4],'Madagaskar':[46.5,-19.5],
+ 'Ural':[85.2,57.1],'Sibirien':[95.1,61.3],'Jakutien':[111.5,70.6],'Kamtschatka':[163.6,67.3],'Irkutsk':[114.9,56],'Mongolei':[121.5,43.8],
+ 'Japan':[138,37],'Afghanistan':[77.7,34.2],'China':[115.6,37.9],'Naher Osten':[51.5,21.1],'Indien':[73.3,22.4],'Siam':[108.9,14.9],
+ 'Indonesien':[114,0],'Neuguinea':[141,-5],'West-Australien':[122,-26],'Ost-Australien':[145,-27]};
+const LAND=[
+ {t:['Alaska','Nordwest-Territorium','Alberta','Ontario','Quebec','Weststaaten','Oststaaten','Mittelamerika'],p:[[
+  [-166,68],[-156,71.3],[-140,69.8],[-128,70.2],[-115,68.8],[-100,68.2],[-94,69],[-90,66.5],[-94,61],[-93,58.5],[-87,55.6],[-82,55],[-82,52.5],[-79,51.5],[-78,57],[-77,62.5],[-72,62],[-65,60],[-61,56],[-57,52],[-59,48],[-64,49],[-66,45],[-70,43],[-70.5,41.5],[-74,40.5],[-76,38],[-76,35],[-79,33],[-81,31],[-80,27],[-80.3,25.2],[-82,26.5],[-83,29.5],[-86,30.3],[-89,30.2],[-91,29.3],[-94,29.6],[-97,27.5],[-97.5,24],[-97,21],[-95,18.6],[-91,18.8],[-90.5,21],[-87,21.5],[-87.6,18],[-88.5,15.8],[-84,15.8],[-83.5,11],[-81.5,9],[-79,9.5],[-77.3,8.5],[-78,7.2],[-80.5,7.4],[-82,8.2],[-85.7,10],[-87.5,13],[-92,14.5],[-96,15.7],[-101,17.3],[-105.5,20.4],[-105.5,22.8],[-109.5,26],[-112.5,30],[-114.8,31.7],[-114,30],[-110,24],[-112,25],[-115,28],[-117,32.5],[-120.6,34.5],[-122.5,37.5],[-124,40.5],[-124.2,46],[-124.7,48.4],[-127.5,50.5],[-130,54.5],[-134.5,58.3],[-139.5,59.8],[-146,60.7],[-151.5,59.2],[-154,57.2],[-158,56.5],[-162,55],[-157.5,58.6],[-161.8,58.6],[-164.5,60.5],[-165.4,62.6],[-162,63.5],[-166.5,65.5],[-163.5,66.5]]]},
+ {t:['Grönland'],p:[[[-73,78],[-66,81],[-50,82.6],[-30,83.4],[-20,81.5],[-18,77],[-20,73],[-22,70.3],[-27,68.4],[-34,66],[-40,64.8],[-43.5,60],[-48,61],[-51,64],[-53.5,67],[-55,70.5],[-56,73.5],[-60,76],[-67,77]]]},
+ {t:['Venezuela','Peru','Brasilien','Argentinien'],p:[[
+  [-77,8.3],[-75.5,10.5],[-72,11.8],[-71.5,10],[-68,10.6],[-63,10.6],[-60.5,8.5],[-57,6],[-52.5,5],[-50,1.5],[-49,-0.5],[-44.5,-2.4],[-40,-2.8],[-35,-5.2],[-34.8,-8],[-37,-11.5],[-39,-15],[-39.7,-19.5],[-41,-22],[-44,-23],[-48.5,-26],[-48.8,-28.5],[-52,-32],[-54.5,-34.6],[-58,-34.7],[-57.5,-38],[-62,-39],[-64.5,-41],[-63.5,-42.6],[-65,-45],[-67.5,-46.5],[-66,-48],[-68.5,-50.5],[-69,-52.3],[-71,-53.8],[-74,-52],[-75,-48],[-74,-43],[-73.6,-37],[-71.5,-32],[-71.3,-28],[-70.4,-23],[-70.3,-18.5],[-72,-17],[-76.2,-13.6],[-78.5,-9.5],[-80.5,-6.2],[-81.2,-4.5],[-80,-2.5],[-80.5,-0.5],[-79.5,1.5],[-78.5,2.6],[-77.4,4],[-77.5,6.5]]]},
+ {t:['Island'],s:2.3,p:[[[-24,64.8],[-22.5,66.4],[-18.5,66.2],[-15,66.5],[-13.6,65.2],[-15,64.2],[-18,63.4],[-21.5,63.8]]]},
+ {t:['Großbritannien'],s:1.3,p:[[[-5.5,50],[-3,50.6],[0.5,50.8],[1.6,51.6],[1.7,52.7],[0.3,53.4],[-0.3,54.5],[-1.4,55.5],[-2,56],[-1.8,57.6],[-3.3,58.6],[-5,58.6],[-6,57.4],[-5.6,56],[-4.9,55],[-3.2,54.8],[-3.4,54],[-3,53.4],[-4.6,53.2],[-4.2,52.3],[-5.2,51.7],[-3.4,51.4],[-4.6,51.1]],
+  [[-10,51.6],[-8,51.6],[-6,52.2],[-6,53.9],[-5.6,54.6],[-7.3,55.3],[-8.5,55],[-10,54.2],[-9.9,53],[-9.5,52.3]]]},
+ {t:['Skandinavien','Nordeuropa','Westeuropa','Südeuropa','Ukraine','Ural','Sibirien','Jakutien','Kamtschatka','Irkutsk','Mongolei','Afghanistan','China','Naher Osten','Indien','Siam'],p:[[
+  [-9,37],[-8.8,40],[-9,42.5],[-8,43.7],[-2,43.4],[-1.3,44.5],[-1.2,46],[-2.2,47.2],[-4.6,48],[-3,48.8],[-1.5,48.7],[-1.3,49.7],[0.2,49.7],[1.6,50.4],[2.5,51.1],[4,51.6],[4.8,53],[7,53.5],[8.6,53.9],[8.4,55.4],[8.2,57.1],[10.6,57.7],[10.4,56.2],[10.2,55],[11,54.2],[12.5,54.4],[14.2,53.9],[18.5,54.6],[19.8,54.4],[21.2,55.2],[21,56.8],[21.8,57.5],[24,57.3],[24.3,58.5],[23.5,59.2],[28,59.5],[30,59.9],[28.5,60.5],[25,60.3],[22.5,60.2],[21.4,61.2],[21.3,63.3],[25,64.8],[25.4,65.6],[22,65.8],[20,64],[17.6,62.4],[17.2,61],[18.8,59.8],[17.8,58.6],[16.5,57],[16,56.1],[14.3,55.4],[12.9,55.4],[12.5,56.8],[11.6,58.2],[10.5,59.3],[8.5,58.2],[6,58.1],[5,59.4],[5,61.5],[6,62.6],[8.5,63.6],[11,64.9],[13,66.7],[15,68.3],[18,69.8],[22,70.5],[26,71],[30,70.1],[33,69.4],[36,69.1],[41,67.6],[40.5,66.1],[36,66.7],[34.6,64.5],[37,63.8],[40,64.6],[44,66.2],[44.5,68.4],[50,68],[54,68.6],[58,68.8],[60.5,69.8],[66,69.5],[69,72.9],[73,72.8],[75,72],[80,73.4],[87,75],[95,76.2],[104,77.7],[112,76.5],[113.5,73.8],[120,73],[128,72.6],[132,71.6],[140,72.5],[150,71.6],[160,69.6],[170,70],[176,69.6],[183,68.6],[188,66],[181,65],[178.5,64.4],[179,62.6],[174,61.6],[170,60.1],[165.5,60.1],[163.6,59.4],[162,57.6],[163,56.2],[160.5,54],[158.6,51.5],[156.7,51.2],[155.6,55],[155.9,57.8],[156.8,61.5],[153,59.2],[148,59.4],[143,59.4],[140.6,57.8],[137,54.2],[140.5,53.3],[141.4,51.5],[140.2,48.5],[137.5,46],[135,43.5],[132.4,42.9],[130.7,42.3],[129.6,40.9],[129.5,37.8],[129.4,35.6],[127.6,34.7],[126.3,34.6],[126.6,37.6],[125.2,38],[124.6,39.7],[122,39.2],[121.2,40.8],[119.2,39.4],[118,38.8],[119,37.3],[120.7,37.8],[122.5,37.1],[120.3,35.9],[119.3,34.6],[120.9,32.2],[121.9,31.3],[121.8,29.5],[120.8,27.8],[119.6,25.7],[117.5,23.6],[114.2,22.3],[112.3,21.8],[110.3,20.8],[109.7,21.6],[107.8,21.6],[106.5,20.2],[105.7,18.9],[106.8,17],[108.8,15.4],[109.3,13],[109.2,11.6],[107.5,10.4],[105.1,8.6],[104.8,10.3],[103.5,10.6],[102.2,12.2],[100.9,12.7],[100,13.5],[99.2,10.5],[99.9,8.8],[100.5,6.5],[101.4,3],[103.4,1.3],[104.2,1.4],[103.4,4.2],[102.3,6.2],[101,6.8],[100.4,8.2],[98.7,8.1],[98.3,10.1],[98.6,13],[97.8,16.5],[97,16.9],[95.4,15.8],[94.3,16.2],[94.6,18.2],[93.6,19.7],[92.3,20.7],[91.8,22.3],[90.5,22.3],[89.1,21.8],[86.9,21.3],[85.1,19.5],[82.3,17],[80.3,15.6],[80.3,13.1],[79.8,10.3],[78.2,8.9],[77.5,8.1],[76.3,9.8],[75,12.8],[74.3,14.8],[73.4,16.4],[72.8,19.3],[72.7,21.2],[70.4,20.8],[68.9,22.4],[70.2,23.2],[68.2,23.7],[66.7,25.4],[61.6,25.2],[57.4,25.7],[56.4,27.1],[54.7,26.5],[51.6,27.8],[50.2,30.1],[48,29.9],[48.4,28.5],[50.1,26.4],[50.8,24.8],[51.6,24.2],[52.6,24.2],[54.4,24.3],[56,26],[56.4,24.9],[57.4,23.9],[59.8,22.4],[58.5,20.4],[57.7,19],[55.5,17.6],[52.2,15.9],[49.6,14.7],[45.5,13.2],[43.5,12.7],[42.8,15.6],[41.2,18.4],[39.2,21.5],[38.4,23.9],[36.9,26.4],[35.2,28.1],[34.6,29.5],[34.2,31.3],[35,33],[35.8,35.4],[36,36.8],[34.6,36.8],[32,36.2],[30.4,36.3],[29,36.7],[27.4,37.3],[26.3,38.3],[26.6,40],[26.2,40.9],[24.7,40.9],[23.9,40.4],[23,39.8],[22.9,38.9],[23.9,38.2],[22.8,37.7],[23,36.5],[21.7,36.8],[21.2,37.9],[20.2,39.6],[19.4,40.3],[19.5,41.8],[18.4,42.5],[16.5,43.5],[15.2,44.3],[13.7,45.1],[13.6,45.7],[12.4,45.4],[12.2,44.6],[13.5,43.6],[14.8,42.1],[16,41.9],[18.4,40.2],[17.3,40.4],[16.5,39.7],[17.1,38.9],[16.6,38],[15.7,38],[16.1,39.2],[15.4,40],[14.3,40.6],[12.6,41.5],[11.2,42.4],[10.5,43.2],[9.4,44.3],[7.6,43.8],[6.5,43.1],[4.6,43.4],[3.1,43.1],[3.2,41.9],[1.6,41.2],[0.8,40.7],[-0.3,39.4],[0.2,38.7],[-0.7,37.6],[-2.1,36.7],[-4.4,36.7],[-5.6,36],[-6.4,36.8],[-7.5,37.2]]]},
+ {t:['Japan'],s:1.45,p:[[[130.2,31.4],[130,33.4],[131.4,34.4],[132.6,35.4],[135.6,35.7],[136.9,37.1],[139.5,38.2],[140,39.8],[140,41.4],[141.5,41.3],[141.9,39.7],[141,38.3],[140.9,36.8],[140.3,35.2],[139.8,34.9],[138.7,34.6],[137,34.6],[135.1,33.9],[134.6,34.3],[132.2,33.9],[131.6,32.5],[131.2,31.4]],
+  [[140,41.6],[141.2,41.8],[143.3,42],[145.6,43.3],[144.8,44],[143,44.5],[141.8,45.4],[141.4,43.4],[140.4,43.2],[140,42.3]]]},
+ {t:['Nordafrika','Ägypten','Ostafrika','Kongo','Südafrika'],p:[[
+  [-17,21],[-16.3,19],[-16.5,16.2],[-17.2,14.7],[-16.7,12.4],[-15,10.9],[-13.2,9],[-11.5,7],[-8,4.4],[-4,5.2],[-1.6,4.9],[2,6.3],[4.5,6.3],[6,4.3],[8.5,4.5],[9.6,3.5],[9.4,1],[9.3,-1],[11.8,-3.6],[12.4,-6],[13.4,-8.8],[13.6,-11.5],[12.2,-14.4],[11.8,-17.3],[14,-22.5],[14.9,-26.5],[16.5,-28.6],[18.2,-31.6],[18.4,-34],[20,-34.8],[22.5,-34],[25.8,-33.8],[28.2,-32.7],[30.5,-30.6],[32.4,-28.6],[32.9,-26],[35.2,-24],[35.5,-22],[34.6,-19.6],[36.5,-18.6],[39.4,-16.7],[40.6,-14.2],[40.4,-10.4],[39.6,-7],[38.8,-6.4],[39.2,-4.7],[40.3,-2.6],[41.6,-1.7],[43.1,0.3],[46,2.5],[48.6,5.3],[51,10.5],[51.3,11.9],[49.7,11.6],[47.3,11.1],[44.6,10.4],[43.3,11.8],[42.7,12.9],[41.3,14.4],[39.3,15.9],[38.4,18],[37.3,19.6],[37,21.5],[36,23.7],[35.2,24.8],[33.8,27.3],[32.6,29.9],[32.3,31.3],[30,31.4],[28.9,30.9],[25.2,31.6],[22.9,32.6],[20.1,32.2],[19.6,30.6],[18,30.8],[15.6,31.5],[15.2,32.3],[13,32.9],[11.1,33.3],[10.3,34.3],[11,35.6],[10.2,37.2],[8.4,36.9],[6.3,37.1],[3.2,36.8],[1,36.6],[-1,35.6],[-2.2,35.2],[-5.9,35.8],[-6.6,34.5],[-7.6,33.7],[-9.6,32],[-9.8,29.9],[-11.7,28.1],[-13.1,27.6],[-14.4,26.3],[-15.1,24.5],[-16.3,23.5]]]},
+ {t:['Madagaskar'],s:1.35,p:[[[44.1,-25],[47,-25.1],[48.5,-20.5],[49.6,-17],[50.3,-15.5],[49.4,-12.1],[48.3,-13.5],[47.1,-15.3],[44.4,-16.3],[43.8,-17.6],[44.4,-19.7],[43.4,-21.6],[43.7,-24.1]]]},
+ {t:['Indonesien'],p:[[[95.3,5.6],[97.5,5.2],[98.6,3.9],[100.6,2.1],[103.8,-1],[104.5,-2.5],[106,-3.1],[105.8,-5.8],[104.6,-5.9],[102.2,-4],[100.3,-1],[98.6,1.8],[97.1,3.2],[95.4,4.6]],
+  [[105.4,-6.8],[106.4,-6],[108.6,-6.7],[110.5,-6.9],[112.6,-6.9],[114.4,-7.7],[114.6,-8.7],[112.6,-8.4],[110.6,-8.1],[108.3,-7.8],[106.5,-7.4]],
+  [[109,1.3],[109.4,-0.6],[110.2,-1.8],[110.9,-3],[113,-3.2],[114.6,-4],[116,-3.6],[116.5,-1.8],[117.6,0.1],[117.8,1.8],[118.9,1],[118.6,4.4],[117.3,5.9],[116.1,6.9],[115.4,5.3],[113.8,4.4],[111.2,2.6],[109.7,2]],
+  [[119.4,-5.4],[120.4,-5.5],[120.6,-2.9],[121.3,-4.7],[122.7,-4.4],[121.5,-1.9],[123.3,-0.9],[121.5,-0.9],[120.1,0.6],[121.1,1.3],[124.4,0.4],[125.2,1.4],[123.7,0.9],[120.3,1.2],[119.8,0],[118.8,-2.6]]]},
+ {t:['Neuguinea'],s:1.1,p:[[[131,-1.4],[133,-0.7],[135,-3.3],[137.9,-1.5],[141,-2.6],[144.5,-3.8],[145.8,-5.3],[147.6,-6.1],[147.2,-7.4],[148.6,-9.1],[150.6,-10.6],[148,-10.3],[146,-8.1],[144,-7.6],[143.3,-9.1],[141,-9.1],[139.9,-8.1],[138,-8.4],[137.7,-5.3],[135.2,-4.4],[133,-4.1],[132,-2.8]]]},
+ {t:['West-Australien','Ost-Australien'],p:[[[113.6,-22],[113.5,-26.5],[115,-29.5],[115,-33.6],[117.5,-35.1],[121,-33.8],[124,-33],[126.2,-32.2],[129.2,-31.6],[131.4,-31.5],[134.3,-32.7],[135.9,-34.8],[137.8,-32.6],[137.4,-35.1],[139.6,-36.1],[140.6,-38],[143.6,-38.8],[146.3,-39.1],[148,-37.8],[150,-37.4],[150.8,-34.5],[152.5,-32],[153.6,-28.2],[153.1,-25.5],[151,-23.5],[149.5,-22.3],[148.7,-20.4],[146.3,-18.9],[145.4,-16.4],[145.3,-14.9],[143.6,-14.1],[143.5,-12.8],[142.5,-10.7],[141.6,-12.9],[141.6,-15.3],[140.8,-17.4],[139.3,-17.4],[137.4,-15.9],[135.5,-14.7],[136.9,-12.3],[135.9,-11.9],[132.6,-11.5],[131,-12.2],[129.5,-14.9],[127.7,-14.3],[125.7,-14.4],[124.4,-16.3],[122.3,-17.2],[121.2,-19.5],[118.9,-20.3],[116.7,-20.6],[114.6,-21.8]],
+  [[144.8,-40.7],[148.3,-40.9],[148,-43.2],[146,-43.6],[144.7,-41.2]]]}];
+// Flüsse, Seen (Dekoration)
+const WGT={"Ural": 18, "Sibirien": 24, "Jakutien": 10, "Kamtschatka": -16, "Irkutsk": 5, "Mongolei": 19, "Afghanistan": 4, "China": 20, "Naher Osten": -10, "Indien": 9, "Siam": -1, "Ukraine": -18, "Südeuropa": -44, "Nordafrika": 55, "Ägypten": 38, "Ostafrika": 54, "Kongo": 20, "Südafrika": 26, "Skandinavien": -16, "Nordeuropa": -14, "Westeuropa": -28};
+const LAKES=[[[49,46.8],[47,44],[48.4,41],[50.4,40],[49,38],[51.2,37],[53.8,37.2],[53.3,40.6],[54.7,41.4],[53.2,42.5],[52.3,45.3],[53.2,47],[51,47.2]],
+ [[28,41.3],[29.5,41.2],[33,42],[36,41.6],[39,41.1],[41.5,41.6],[41,43.5],[38,44.7],[37.6,45.6],[35.5,45.2],[33.6,44.4],[32.5,45.4],[30.6,46.4],[29.6,45.2],[28.6,44]]];
+function geoBuild(){
+ const pts=[],landOf={},LP=[];
+ TER.forEach((t,i)=>{const s=SEED[t[0]];[t[2],t[3]]=proj(s[0],s[1])});
+ LAND.forEach((L,li)=>{const polys=L.p.map(pl=>pl.map(([a,b])=>proj(a,b)));
+  if(L.s){let cx=0,cy=0,n=0;polys.forEach(pl=>pl.forEach(([x,y])=>{cx+=x;cy+=y;n++}));cx/=n;cy/=n;
+   polys.forEach(pl=>pl.forEach(p=>{p[0]=cx+(p[0]-cx)*L.s;p[1]=cy+(p[1]-cy)*L.s}));
+   L.t.forEach(nm=>{const t=TER[TI[nm]];t[2]=cx+(t[2]-cx)*L.s;t[3]=cy+(t[3]-cy)*L.s})}
+  LP.push(polys);L.t.forEach(nm=>landOf[TI[nm]]=li)});
+ const inPoly=(x,y,pl)=>{let c=false;for(let i=0,j=pl.length-1;i<pl.length;j=i++){const[xi,yi]=pl[i],[xj,yj]=pl[j];if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+ const onLand=(li,x,y)=>LP[li].some(pl=>inPoly(x,y,pl));
+ // gewichtete Voronoi-Zellen (Power-Diagramm) je Landmasse
+ const w=i=>(WGT[TER[i][0]]||0)*400;
+ const bis=(i,j)=>{const t=TER[i],u=TER[j],dx=u[2]-t[2],dy=u[3]-t[3],d=Math.hypot(dx,dy);
+  return[dx/d,dy/d,((u[2]*u[2]+u[3]*u[3])-(t[2]*t[2]+t[3]*t[3])+w(i)-w(j))/(2*d)]};
+ const cell=TER.map((t,i)=>{const li=landOf[i];let poly=[[-50,-50],[MW+50,-50],[MW+50,MH+50],[-50,MH+50]];
+  TER.forEach((u,j)=>{if(j===i||landOf[j]!==li)return;poly=clip(poly,...bis(i,j))});return poly});
+ // Berührung an Land prüfen
+ const touch=(i,j)=>{if(landOf[i]!==landOf[j])return false;const[nx,ny,c]=bis(i,j);
+  const P=cell[i];let hits=0;for(let k=0;k<P.length;k++){const A=P[k],B=P[(k+1)%P.length];
+   if(Math.abs(A[0]*nx+A[1]*ny-c)>.6||Math.abs(B[0]*nx+B[1]*ny-c)>.6)continue;
+   for(let s=0;s<=40;s++){const x=A[0]+(B[0]-A[0])*s/40,y=A[1]+(B[1]-A[1])*s/40;if(onLand(landOf[i],x,y))hits++}}return hits>=2};
+ const T=[],SEG=[];for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)if(touch(i,j)){T.push([i,j]);const[nx,ny,c]=bis(i,j),P=cell[i];
+   for(let k=0;k<P.length;k++){const A=P[k],B=P[(k+1)%P.length];if(Math.abs(A[0]*nx+A[1]*ny-c)<.6&&Math.abs(B[0]*nx+B[1]*ny-c)<.6)SEG.push({i,j,li:landOf[i],A,B})}}
+ return{LP,landOf,cell,touchPairs:T,segs:SEG,onLand,inPoly}}
+// Platz für Beschriftung: Punkt im Gebiet mit größtem Abstand zu Grenzen und Küste
+function labelPoints(G){const dseg=(x,y,A,B)=>{const vx=B[0]-A[0],vy=B[1]-A[1],l=vx*vx+vy*vy||1;let t=((x-A[0])*vx+(y-A[1])*vy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(x-A[0]-t*vx,y-A[1]-t*vy)};
+ return TER.map((t,i)=>{const P=G.cell[i],L=G.LP[G.landOf[i]];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  P.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});x0=Math.max(x0,0);x1=Math.min(x1,MW);y0=Math.max(y0,0);y1=Math.min(y1,MH);
+  let best=[t[2],t[3]],bd=-1;const E=[];
+  for(const pl of L)for(let k=0;k<pl.length;k++){const A=pl[k],B=pl[(k+1)%pl.length];
+   if(Math.max(A[0],B[0])<x0-80||Math.min(A[0],B[0])>x1+80||Math.max(A[1],B[1])<y0-80||Math.min(A[1],B[1])>y1+80)continue;E.push([A,B])}
+  for(let k=0;k<P.length;k++)E.push([P[k],P[(k+1)%P.length]]);
+  const st=Math.max(4,Math.sqrt((x1-x0)*(y1-y0))/22);
+  for(let x=x0+2;x<x1;x+=st)for(let y=y0+2;y<y1;y+=st){if(!G.inPoly(x,y,P)||!G.onLand(G.landOf[i],x,y))continue;
+   let d=1e9;for(let k=0;k<E.length&&d>bd;k++)d=Math.min(d,dseg(x,y,E[k][0],E[k][1]));
+   d-=Math.hypot(x-t[2],y-t[3])*0.04;if(d>bd){bd=d;best=[x,y]}}
+  return best})}
+function clip(poly,nx,ny,c){const out=[];for(let i=0;i<poly.length;i++){const P=poly[i],Q=poly[(i+1)%poly.length];
+ const dp=P[0]*nx+P[1]*ny-c,dq=Q[0]*nx+Q[1]*ny-c;if(dp<=0)out.push(P);
+ if((dp<0&&dq>0)||(dp>0&&dq<0)){const t=dp/(dp-dq);out.push([P[0]+t*(Q[0]-P[0]),P[1]+t*(Q[1]-P[1])])}}return out}
+const GEO=geoBuild();
+const LABEL=[[77, 127], [285, 132], [547, 57], [230, 199], [338, 215], [435, 192], [262, 288], [356, 290], [311, 409], [467, 506], [440, 596], [529, 595], [492, 732], [602, 111], [811, 85], [657, 166], [796, 223], [957, 224], [736, 272], [881, 288], [750, 435], [849, 431], [907, 486], [859, 619], [872, 705], [962, 667], [1080, 197], [1194, 144], [1292, 102], [1432, 116], [1288, 161], [1304, 226], [1368, 305], [1109, 307], [1233, 326], [968, 407], [1105, 385], [1198, 411], [1257, 547], [1382, 572], [1327, 664], [1402, 714]];
+TER.forEach((t,i)=>{t[2]=LABEL[i][0];t[3]=LABEL[i][1]});
+const TOUCH=new Set(GEO.touchPairs.map(([a,b])=>a*100+b));
+const SEA=EDGES.filter(([a,b])=>!TOUCH.has(Math.min(a,b)*100+Math.max(a,b)));
+// ====================== Konstanten ======================
+const COLORS=['#d62828','#1d4ed8','#2a9d3a','#f2c200','#8e44ad','#222222'];
+const CNAME=['Rot','Blau','Grün','Gelb','Violett','Schwarz'];
+const PNAMES=['Du','Anna','Bernd','Clara','Dieter','Emma'];
+const START={3:35,4:30,5:25,6:20};
+const CTYPE=['inf','cav','art'],CICON={inf:'🪖',cav:'🐎',art:'💣',joker:'🃏'},CTN={inf:'Infanterie',cav:'Kavallerie',art:'Artillerie',joker:'Joker'};
+let SPEED=220,MAXTURN=Infinity;
+const num=x=>Number.isFinite(x)?x:0;
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>ms>0?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
+const argmax=(arr,f)=>{let b=null,bs=-Infinity;for(const x of arr){const s=f(x);if(s>bs){bs=s;b=x}}return b};
+const tradeValue=k=>(g&&g.rules&&g.rules.slowCards)?(k<4?[4,6,8,10][k]:10+3*(k-3)):(k<6?[4,6,8,10,12,15][k]:15+5*(k-5));
+const defMax=()=>(g&&g.rules&&g.rules.def3)?3:2;
+
+// ====================== Würfel-Wahrscheinlichkeiten ======================
+const OUT={};
+(function(){for(let a=1;a<=3;a++)for(let d=1;d<=3;d++){const m=new Map();let tot=0;
+ const rec=(arr,n,cb)=>{if(!n)return cb(arr);for(let v=1;v<=6;v++)rec([...arr,v],n-1,cb)};
+ rec([],a+d,ds=>{const A=ds.slice(0,a).sort((x,y)=>y-x),D=ds.slice(a).sort((x,y)=>y-x);let al=0,dl=0;
+  for(let k=0;k<Math.min(a,d);k++){if(A[k]>D[k])dl++;else al++}const key=al+','+dl;m.set(key,(m.get(key)||0)+1);tot++});
+ OUT[a+''+d]=[...m].map(([k,c])=>{const[al,dl]=k.split(',').map(Number);return[al,dl,c/tot]})}})();
+const WPS={2:new Map(),3:new Map()};
+function winProb(a,d){const dm=defMax(),WP=WPS[dm];a=Math.max(0,Math.round(num(a)));d=Math.max(0,Math.round(num(d)));
+ if(d<=0)return 1;if(a<=0)return 0;
+ if(a>100||d>100){const s=100/Math.max(a,d);a=Math.max(1,Math.round(a*s));d=Math.max(1,Math.round(d*s))}
+ const key=a*1000+d;if(WP.has(key))return WP.get(key);
+ let p=0;for(const[al,dl,pr]of OUT[Math.min(3,a)+''+Math.min(dm,d)])p+=pr*winProb(a-al,d-dl);
+ WP.set(key,p);return p}
+
+// ====================== Zustand ======================
+let g=null;
+function newGame(nBots,missions,allBots=false,rules={cardsOnKill:false}){rules=Object.assign({cardsOnKill:false,def3:false,slowCards:false},rules);
+ const n=nBots+1,players=[];
+ const PERS=shuffle([{n:'Stratege',agg:1,stack:.65,def:1},{n:'Angreifer',agg:1.18,stack:.78,def:.8},{n:'Verteidiger',agg:.86,stack:.55,def:1.35},{n:'Opportunist',agg:1.05,stack:.62,def:1}]);
+for(let i=0;i<n;i++)players.push({id:i,name:PNAMES[i]+(i>0||allBots?' (PC)':''),color:COLORS[i],ci:i,bot:i>0||allBots,cards:[],out:false,mission:null,left:START[n],pers:PERS[i%PERS.length]});
+ const deck=shuffle([...TER.map((_,i)=>({t:i,type:CTYPE[i%3]})),{t:-1,type:'joker'},{t:-1,type:'joker'}]);
+ g={players,owner:Array(N).fill(-1),arm:Array(N).fill(0),deck,discard:[],trades:0,cur:0,turn:0,phase:'setup',
+  winner:-1,missions,rules,killedBy:{},sel:-1,tgt:-1,pool:0,amount:1,dice:null,hl:[],conquered:false,autoSetup:false,fortified:false};
+ const order=shuffle([...Array(N).keys()]);order.forEach((t,k)=>{const p=players[k%n];g.owner[t]=p.id;g.arm[t]=1;p.left--});
+ if(missions){const ML=shuffle(missionList());players.forEach(p=>{p.mission=ML.pop();fixMission(p)})}
+ return g}
+const terrs=pid=>g.owner.reduce((a,o,i)=>(o===pid&&a.push(i),a),[]);
+const armies=pid=>g.owner.reduce((a,o,i)=>a+(o===pid?g.arm[i]:0),0);
+const ownsCont=(pid,k)=>CT[k].every(i=>g.owner[i]===pid);
+const alive=()=>g.players.filter(p=>!p.out);
+const nm=p=>`<b style="color:${p.color==='#f2c200'?'#b08d00':p.color}">${p.name}</b>`;
+function reinforcement(pid){return Math.max(3,Math.floor(terrs(pid).length/3))+CK.reduce((a,k)=>a+(ownsCont(pid,k)?CONT[k].b:0),0)}
+const strength=p=>terrs(p.id).length*2+armies(p.id)+CK.reduce((a,k)=>a+(ownsCont(p.id,k)?CONT[k].b*3:0),0);
+function leader(){return argmax(alive(),strength)}
+
+// ====================== Missionen ======================
+function missionList(){return[
+ {k:'cont',c:['na','af']},{k:'cont',c:['na','au']},{k:'cont',c:['as','sa']},{k:'cont',c:['as','af']},
+ {k:'cont',c:['eu','sa'],any:true},{k:'cont',c:['eu','au'],any:true},{k:'terr',n:18,min:2},{k:'terr',n:24,min:1},
+ ...COLORS.map((_,ci)=>({k:'kill',ci}))]}
+function fixMission(p){const m=p.mission;if(m&&m.k==='kill'){const t=g.players.find(q=>q.ci===m.ci);
+ if(!t||t===p)p.mission={k:'terr',n:24,min:1,conv:true}}}
+function missionText(m){if(!m)return'Weltherrschaft: Erobere alle 42 Gebiete.';
+ if(m.k==='cont')return`Erobere ${m.c.map(k=>CONT[k].n).join(' und ')}${m.any?' sowie einen dritten Kontinent deiner Wahl':''}.`;
+ if(m.k==='terr')return`Besetze ${m.n} Gebiete${m.min>1?` mit je mindestens ${m.min} Armeen`:''}.${m.conv?' (umgewandelte Mission)':''}`;
+ return`Vernichte alle Armeen von ${CNAME[m.ci]}.`}
+function missionDone(p){const m=p.mission;if(!m)return false;
+ if(m.k==='cont'){if(!m.c.every(k=>ownsCont(p.id,k)))return false;return!m.any||CK.some(k=>!m.c.includes(k)&&ownsCont(p.id,k))}
+ if(m.k==='terr')return terrs(p.id).filter(i=>g.arm[i]>=m.min).length>=m.n;
+ const t=g.players.find(q=>q.ci===m.ci);return!!t&&t.out&&g.killedBy[t.id]===p.id}
+function checkWin(p){if(g.winner>=0)return true;
+ if(alive().length===1){g.winner=alive()[0].id}
+ else if(g.missions&&g.cur===p.id&&missionDone(p))g.winner=p.id;
+ if(g.winner>=0){const w=g.players[g.winner];log(`🏆 ${nm(w)} gewinnt${g.missions&&alive().length>1?' – Mission erfüllt: '+missionText(w.mission):' – Weltherrschaft!'}`)}
+ return g.winner>=0}
+
+// ====================== Karten ======================
+function validSet(cs){if(cs.length!==3)return false;if(cs.some(c=>c.type==='joker'))return true;
+ const s=new Set(cs.map(c=>c.type));return s.size===1||s.size===3}
+function allSets(p){const h=p.cards,r=[];for(let a=0;a<h.length;a++)for(let b=a+1;b<h.length;b++)for(let c=b+1;c<h.length;c++)if(validSet([h[a],h[b],h[c]]))r.push([a,b,c]);return r}
+function bestSet(p){return argmax(allSets(p),s=>s.reduce((a,i)=>{const c=p.cards[i];return a+(c.type==='joker'?-3:0)+(c.t>=0&&g.owner[c.t]===p.id?2:0)},0))}
+function drawCard(p){if(!g.deck.length){g.deck=shuffle(g.discard);g.discard=[]}if(!g.deck.length)return null;const c=g.deck.pop();p.cards.push(c);return c}
+function trade(p,idx){idx=[...idx].sort((a,b)=>b-a);const cs=idx.map(i=>p.cards[i]);if(!validSet(cs))return 0;
+ idx.forEach(i=>p.cards.splice(i,1));g.discard.push(...cs);const v=tradeValue(g.trades++);
+ const own=cs.find(c=>c.t>=0&&g.owner[c.t]===p.id);if(own){g.arm[own.t]+=2;log(`${nm(p)} erhält 2 Bonusarmeen auf ${TER[own.t][0]}`)}
+ log(`🃏 ${nm(p)} tauscht Karten (${cs.map(c=>CICON[c.type]).join('')}) gegen <b>${v} Armeen</b>`);return v}
+const cardTxt=c=>`${CICON[c.type]} ${c.t>=0?TER[c.t][0]:'Joker'}`;
+
+// ====================== Kampf ======================
+let rollDie=()=>1+rnd(6);
+function battle(from,to){const a=Math.min(3,g.arm[from]-1),d=Math.min(defMax(),g.arm[to]);if(a<1||d<1)return 0;
+ const A=Array.from({length:a},rollDie).sort((x,y)=>y-x),D=Array.from({length:d},rollDie).sort((x,y)=>y-x);
+ for(let k=0;k<Math.min(a,d);k++){if(A[k]>D[k])g.arm[to]--;else g.arm[from]--}
+ g.dice={A,D};return a}
+function conquer(p,from,to,move){const def=g.players[g.owner[to]];
+ move=Math.max(1,Math.min(g.arm[from]-1,Math.round(num(move))));
+ g.owner[to]=p.id;g.arm[to]=move;g.arm[from]-=move;g.conquered=true;
+ log(`⚔️ ${nm(p)} erobert ${TER[to][0]} von ${nm(def)}`);
+ if(!terrs(def.id).length)eliminate(def,p);}
+function eliminate(v,by){v.out=true;g.killedBy[v.id]=by.id;const give=!!(g.rules&&g.rules.cardsOnKill);
+ if(give)by.cards.push(...v.cards);else g.discard.push(...v.cards);
+ log(`💀 ${nm(v)} wurde von ${nm(by)} ausgelöscht${v.cards.length?(give?` – ${by.name} übernimmt ${v.cards.length} Karte(n)`:` – ${v.cards.length} Karte(n) kommen auf den Ablagestapel`):''}`);v.cards=[];
+ if(g.missions)g.players.forEach(q=>{if(q!==by&&q.mission&&q.mission.k==='kill'&&q.mission.ci===v.ci){q.mission={k:'terr',n:24,min:1,conv:true};if(!q.bot)log('📜 Dein Ziel wurde von jemand anderem ausgelöscht – deine Mission lautet jetzt: 24 Gebiete besetzen.')}})}
+function reachable(pid,src){const seen=new Set([src]),q=[src];while(q.length){const x=q.pop();for(const y of ADJ[x])if(g.owner[y]===pid&&!seen.has(y)){seen.add(y);q.push(y)}}seen.delete(src);return[...seen]}
+function clampMove(pid,a,b,n){if(g.owner[a]!==pid||g.owner[b]!==pid||!reachable(pid,a).includes(b))return 0;return Math.max(0,Math.min(g.arm[a]-1,Math.round(num(n))))}
+const enemyAdj=(pid,t)=>ADJ[t].filter(j=>g.owner[j]!==pid);
+const attackSources=pid=>terrs(pid).filter(t=>g.arm[t]>=2&&enemyAdj(pid,t).length);
+const fortSources=pid=>terrs(pid).filter(t=>g.arm[t]>=2&&reachable(pid,t).length);
+
+// ====================== Bot-Logik ======================
+function missionConts(p){const m=p.mission;return m&&m.k==='cont'?m.c:[]}
+function killTarget(p){const m=p.mission;if(!m||m.k!=='kill')return-1;const t=g.players.find(q=>q.ci===m.ci);return t&&!t.out?t.id:-1}
+function focusConts(p){const sc=CK.map(k=>{const ts=CT[k],mine=ts.filter(i=>g.owner[i]===p.id).length;
+  if(mine===ts.length)return[k,-99];
+  const myA=ts.reduce((a,i)=>a+(g.owner[i]===p.id?g.arm[i]:0),0),enA=ts.reduce((a,i)=>a+(g.owner[i]!==p.id?g.arm[i]:0),0);
+  let s=mine/ts.length*4+CONT[k].b/CBORDER[k]*1.2-enA/(myA+4)*1.4-ts.length*0.08;if(missionConts(p).includes(k))s+=2;return[k,s]});
+ sc.sort((a,b)=>b[1]-a[1]);return sc.filter(x=>x[1]>-99).slice(0,1).map(x=>x[0])}
+function placeScore(p,t,extra,F,lead,kt){const en=enemyAdj(p.id,t);if(!en.length)return-1e9;
+ const a=g.arm[t]+extra,threat=en.reduce((s,j)=>s+g.arm[j],0);
+ let base=1;if(en.some(j=>F.includes(TER[j][1])))base+=2.2;if(F.includes(TER[t][1]))base+=0.8;
+ if(ownsCont(p.id,TER[t][1]))base+=1.4;if(en.some(j=>g.owner[j]===kt))base+=1.2;if(lead&&en.some(j=>g.owner[j]===lead.id&&lead.id!==p.id))base+=0.4;
+ return base/(1+0.06*a)+Math.max(0,threat-a)*0.12}
+function botPlace(p,n){const F=focusConts(p),lead=leader(),kt=killTarget(p);let ts=terrs(p.id);
+ if(!ts.some(t=>enemyAdj(p.id,t).length))ts=ts.slice(0,1);
+ const add=new Map();for(let k=0;k<n;k++){const t=argmax(ts,x=>placeScore(p,x,add.get(x)||0,F,lead,kt)+Math.random()*0.01);add.set(t,(add.get(t)||0)+1)}
+ add.forEach((v,t)=>g.arm[t]+=v);return add}
+function targetValue(p,to,F,lead,kt){const def=g.owner[to],k=TER[to][1];let v=1;
+ if(F.includes(k))v+=2.5;if(missionConts(p).includes(k))v+=1;
+ if(CT[k].every(i=>i===to||g.owner[i]===p.id))v+=CONT[k].b*1.5+2;
+ if(ownsCont(def,k))v+=CONT[k].b*1.2+1;
+ if(lead&&def===lead.id)v+=1;if(def===kt)v+=2.5;
+ if(terrs(def).length===1)v+=3+g.players[def].cards.length*1.5;
+ if(g.missions&&p.mission&&p.mission.k==='terr')v+=0.8;
+ return v}
+function botAttackChoice(p){const F=focusConts(p),lead=leader(),kt=killTarget(p);let best=null,bs=0;
+ for(const from of attackSources(p.id)){if(g.arm[from]<3&&g.conquered)continue;
+  for(const to of enemyAdj(p.id,from)){const pr=winProb(g.arm[from]-1,g.arm[to]),val=targetValue(p,to,F,lead,kt);
+   const thr=g.conquered?Math.max(0.55,0.75-val*0.03):0.5;if(pr<thr)continue;const s=pr*val+Math.random()*0.01;if(s>bs){bs=s;best={from,to,pr}}}}
+ return best}
+function botMove(p,from,to,minMove){const otherFrom=enemyAdj(p.id,from).length,enTo=enemyAdj(p.id,to).length,avail=g.arm[from]-1;
+ if(!otherFrom)return avail;if(!enTo)return minMove;
+ const tf=enemyAdj(p.id,from).reduce((a,j)=>a+g.arm[j],0),tt=enemyAdj(p.id,to).reduce((a,j)=>a+g.arm[j],0);
+ return Math.max(minMove,Math.min(avail,Math.round(avail*tt/(tt+tf+0.01))))}
+function botFortify(p){const F=focusConts(p),lead=leader(),kt=killTarget(p),hl=new Set();let moved=0,steps=0;
+ const front=t=>enemyAdj(p.id,t).length>0;
+ const need=t=>{const th=enemyAdj(p.id,t).reduce((a,j)=>a+g.arm[j],0);return placeScore(p,t,0,F,lead,kt)*10+th-g.arm[t]};
+ for(const src of terrs(p.id).filter(t=>!front(t)&&g.arm[t]>1).sort((a,b)=>g.arm[b]-g.arm[a])){
+  const dst=argmax(reachable(p.id,src).filter(front),need);if(dst==null)continue;
+  const n=clampMove(p.id,src,dst,g.arm[src]-1);if(!n)continue;g.arm[src]-=n;g.arm[dst]+=n;moved+=n;steps++;hl.add(src);hl.add(dst)}
+ for(let it=0;it<8;it++){const fr=terrs(p.id).filter(front);if(fr.length<2)break;
+  const rich=argmax(fr,t=>-need(t)),poor=argmax(reachable(p.id,rich).filter(front),need);if(poor==null)break;
+  const gap=Math.floor((need(poor)-need(rich))/2),n=clampMove(p.id,rich,poor,Math.min(gap,g.arm[rich]-2));
+  if(n<2)break;g.arm[rich]-=n;g.arm[poor]+=n;moved+=n;steps++;hl.add(rich);hl.add(poor)}
+ if(moved)log(`🚚 ${nm(p)} verschiebt insgesamt ${moved} Armeen (${steps} Bewegung${steps>1?'en':''} entlang eigener Ketten)`);
+ return moved?[...hl]:null}
+// ====================== Bot-Logik (stark) ======================
+const TUNE={mcont:6,spread:1,gang:3,split:1,early:1,first:0.6,hi:0.45,mid:0.72,lo:0.85,def:0.45,stopHi:0.15,stop:0.2,lossW:3.5};
+// Grundidee: ein Kontinent als Ziel, Verstärkung gebündelt auf einen Angriffsstapel,
+// eigene Kontinente gezielt verteidigen, fremde Kontinentboni brechen,
+// schwache Spieler ausschalten, jede Runde eine Karte sichern.
+function threatOn(pid,t){let mx=0,sum=0;for(const j of ADJ[t])if(g.owner[j]!==pid){mx=Math.max(mx,g.arm[j]);sum+=g.arm[j]}return mx+0.3*(sum-mx)}
+function contBorders(k){return CT[k].filter(i=>ADJ[i].some(j=>TER[j][1]!==k))}
+function weakPlayers(p){// Spieler, die man diese Runde realistisch auslöschen kann
+ return alive().filter(q=>q.id!==p.id).map(q=>{const ts=terrs(q.id),arm=armies(q.id);return{q,ts,arm}}).filter(o=>o.ts.length<=4&&o.arm<=Math.max(8,armies(p.id)*0.35))}
+function goal2(p){// bestes Zielkontinent nach Bonus/Kosten
+ const mine=new Set(terrs(p.id));let best=null,bs=-Infinity;
+ for(const k of CK){if(ownsCont(p.id,k))continue;
+  const ts=CT[k],own=ts.filter(i=>g.owner[i]===p.id).length;
+  const touch=ts.some(i=>mine.has(i)||ADJ[i].some(j=>mine.has(j)));if(!touch)continue;
+  const enemyArm=ts.reduce((a,i)=>a+(g.owner[i]!==p.id?g.arm[i]+1:0),0);
+  const ownArm=ts.reduce((a,i)=>a+(g.owner[i]===p.id?g.arm[i]:0),0);
+  let v=CONT[k].b*2.2+(missionConts(p).includes(k)?TUNE.mcont:0)+own/ts.length*4;
+  const cost=enemyArm*1.1+CBORDER[k]*2.5-ownArm*0.5+3;
+  const s=v/Math.max(2,cost)+(own===ts.length-1?1.5:0);
+  if(s>bs){bs=s;best=k}}
+ return best}
+function stagingFor(p,k){// eigenes Gebiet, von dem aus der Zielkontinent angegriffen wird
+ let best=null,bs=-Infinity;
+ for(const t of terrs(p.id)){const en=enemyAdj(p.id,t);if(!en.length)continue;
+  const inK=en.filter(j=>TER[j][1]===k);if(!inK.length&&TER[t][1]!==k)continue;
+  const s=inK.length*3+(TER[t][1]===k?2:0)+g.arm[t]*0.25-inK.reduce((a,j)=>a+g.arm[j],0)*0.15;
+  if(s>bs){bs=s;best=t}}
+ return best}
+function killStaging(p,w){let best=null,bs=-Infinity;
+ for(const t of terrs(p.id)){const hits=enemyAdj(p.id,t).filter(j=>g.owner[j]===w.q.id);if(!hits.length)continue;
+  const s=g.arm[t]-hits.reduce((a,j)=>a+g.arm[j],0)*0.3+hits.length;if(s>bs){bs=s;best=t}}return best}
+const PERS0={agg:1,stack:.65,def:1};
+const pers=p=>p.pers||PERS0;
+// Aufbauphase: Armeen verteilt setzen – Zielkontinent und bedrohte Grenzen, mit abnehmendem Nutzen pro Stapel
+function setupPlace(p){const k=goal2(p),F=focusConts(p),ts=terrs(p.id),placed=START[g.players.length]-p.left,pr=pers(p);
+ let best=null,bs=-Infinity;
+ for(const t of ts){const en=enemyAdj(p.id,t);if(!en.length)continue;
+  const tk=TER[t][1],th=threatOn(p.id,t),a=g.arm[t];
+  let v=1+(tk===k?2.2:0)+(F.includes(tk)?.8:0)+en.filter(j=>TER[j][1]===k).length*.6;
+  const own=CT[tk].filter(i=>g.owner[i]===p.id).length/CT[tk].length;v+=own*1.6;
+  if(missionConts(p).includes(tk))v+=1;
+  if(ADJ[t].some(j=>TER[j][1]!==tk)&&own>.5)v+=.6*pr.def;                    // Kontinentgrenze
+  v+=Math.max(0,th-a)*.35*pr.def;                                           // Unterversorgung gegenüber Nachbarn
+  v/=1+a*(0.42-pr.stack*.25)+Math.max(0,a-(placed*.3+3))*.6;               // abnehmender Nutzen, kein Riesenstapel
+  v+=Math.random()*.35;
+  if(v>bs){bs=v;best=t}}
+ if(best==null)best=ts[0];g.arm[best]++;const m=new Map();m.set(best,1);return m}
+function place2(p,n,setup){if(setup)return setupPlace(p);
+ const add=new Map(),pr=pers(p);const put=(t,k)=>{if(t==null||k<=0)return 0;k=Math.min(k,n);g.arm[t]+=k;add.set(t,(add.get(t)||0)+k);n-=k;return k};
+ const front=terrs(p.id).filter(t=>enemyAdj(p.id,t).length);
+ if(!front.length){put(terrs(p.id)[0],n);return add}
+ const total=n;
+ // 1) eigene Kontinente verteidigen
+ const owned=CK.filter(k=>ownsCont(p.id,k)).sort((a,b)=>CONT[b].b-CONT[a].b);
+ let budget=Math.ceil(n*Math.min(.8,TUNE.def*pr.def));
+ for(const k of owned)for(const b of contBorders(k)){if(budget<=0)break;const th=threatOn(p.id,b);if(!th)continue;
+  const want=Math.ceil(th*(defMax()===3?.75:.85)+1.5)-g.arm[b];if(want>0){budget-=put(b,Math.min(want,budget))}}
+ if(n<=0)return add;
+ // 2) Auslöschen eines schwachen Spielers
+ const cardsRule=g.rules&&g.rules.cardsOnKill;
+ for(const w of weakPlayers(p)){const t=killStaging(p,w);if(t==null)continue;
+  if(w.ts.length<=2||(cardsRule&&w.q.cards.length>=3)||killTarget(p)===w.q.id){put(t,Math.max(1,Math.ceil(n*0.7)));break}}
+ if(n<=0)return add;
+ // 2b) Gebietsmission mit Mindestarmeen
+ const m=p.mission;
+ if(TUNE.spread&&m&&m.k==='terr'&&m.min>1){const ts=terrs(p.id),ok=ts.filter(t=>g.arm[t]>=m.min).length;
+  if(ts.length>=m.n-2&&ok<m.n){const thin=ts.filter(t=>g.arm[t]<m.min).sort((a,b)=>threatOn(p.id,a)-threatOn(p.id,b));
+   for(const t of thin.slice(0,m.n-ok)){if(n<=0)break;put(t,m.min-g.arm[t])}}}
+ if(n<=0)return add;
+ // 3) Hauptstoß auf den Zielkontinent, Rest sichert gefährdete Fronten
+ const k=goal2(p),st=k?stagingFor(p,k):null;
+ if(st!=null){
+  const main=n<4?n:Math.max(3,Math.round(n*pr.stack));
+  put(st,main);
+  // Rest: gefährdetste Frontgebiete (Bedrohung deutlich höher als eigene Armeen)
+  for(let guard=0;n>0&&guard<20;guard++){const t=argmax(front.filter(x=>x!==st),x=>threatOn(p.id,x)-g.arm[x]-(add.get(x)||0)*0);
+   if(t==null||threatOn(p.id,t)-g.arm[t]<1){put(st,n);break}put(t,Math.min(n,Math.max(1,Math.ceil((threatOn(p.id,t)-g.arm[t])*.6))))}
+  return add}
+ // 4) sonst: bedrohteste Frontgebiete reihum
+ for(let guard=0;n>0&&guard<30;guard++)put(argmax(front,t=>threatOn(p.id,t)-g.arm[t]),Math.max(1,Math.ceil(total/4)));
+ return add}
+function value2(p,to,k){const def=g.owner[to],tk=TER[to][1],q=g.players[def];let v=1;
+ if(tk===k)v+=3;if(missionConts(p).includes(tk))v+=1.5;
+ if(CT[tk].every(i=>i===to||g.owner[i]===p.id))v+=CONT[tk].b*2.5+3;          // vervollständigt eigenen Kontinent
+ if(ownsCont(def,tk))v+=CONT[tk].b*2+2;                                    // bricht fremden Bonus
+ const left=terrs(def).length;if(left===1)v+=6+(g.rules&&g.rules.cardsOnKill?q.cards.length*2.5:0)+(def===killTarget(p)?8:0);
+ else if(left<=3)v+=1.5;
+ if(def===killTarget(p))v+=2.5;
+ if(g.missions&&p.mission&&p.mission.k==='terr')v+=1.2;
+ const lead=leader();if(lead&&lead.id===def&&lead.id!==p.id){v+=1.2;
+  if(TUNE.gang){const others=alive().filter(q=>q.id!==lead.id).map(strength);if(strength(lead)>1.4*Math.max(...others))v+=TUNE.gang}}
+ return v}
+function attack2(p,k){let best=null,bs=-Infinity;
+ for(const from of attackSources(p.id)){const keep=keepBack(p,from);
+  for(const to of enemyAdj(p.id,from)){const avail=g.arm[from]-1-keep;if(avail<1)continue;
+   const pr=winProb(avail,g.arm[to]),v=value2(p,to,k);
+   let need=!g.conquered?TUNE.first:v>=9?TUNE.hi:v>=4?TUNE.mid:TUNE.lo;
+   need=Math.min(.95,need/pers(p).agg+(g.turn<=g.players.length*2&&v<4?.06:0));
+   if(pr<need)continue;
+   const s=pr*v-(1-pr)*TUNE.lossW-g.arm[to]*0.08;if(s>bs){bs=s;best={from,to,pr,keep,v}}}}
+ return best}
+function keepBack(p,t){// wie viele Armeen auf einem Grenzgebiet eines eigenen Kontinents bleiben sollen
+ const k=TER[t][1];if(!ownsCont(p.id,k))return 0;if(!ADJ[t].some(j=>TER[j][1]!==k))return 0;
+ return Math.min(g.arm[t]-1,Math.ceil(threatOn(p.id,t)*0.6))}
+function move2(p,from,to,minMove,keep){const avail=g.arm[from]-1;
+ const enFrom=enemyAdj(p.id,from).length,enTo=enemyAdj(p.id,to).length;
+ if(!enFrom)return avail;if(!enTo)return minMove;
+ const tf=threatOn(p.id,from),tt=threatOn(p.id,to);
+ const stay=Math.max(keep,Math.round(avail*tf/(tf+tt*1.6+0.01)));
+ return Math.max(minMove,Math.min(avail,avail-stay))}
+function shouldTrade(p){if(p.cards.length>=5)return true;return TUNE.early&&allSets(p).length>0}
+async function botTurn2(p){g.phase='bot';render();await sleep(SPEED);
+ let pool=reinforcement(p.id);while(shouldTrade(p)){const s=bestSet(p);if(!s)break;pool+=trade(p,s)}
+ const add=place2(p,pool,false);g.hl=[...add.keys()];log(`${nm(p)} setzt ${pool} Armeen`);render();await sleep(SPEED);
+ for(let it=0;it<150;it++){if(checkWin(p))return;const k=goal2(p),c=attack2(p,k);if(!c)break;
+  g.hl=[c.from,c.to];g.sel=c.from;g.tgt=c.to;
+  let used=0;while(g.arm[c.from]-1-c.keep>0&&g.arm[c.to]>0){used=battle(c.from,c.to);const avail=g.arm[c.from]-1-c.keep;if(avail<1||winProb(avail,g.arm[c.to])<(c.v>=9?TUNE.stopHi:TUNE.stop))break}
+  render();await sleep(SPEED);
+  if(g.arm[c.to]===0){conquer(p,c.from,c.to,move2(p,c.from,c.to,used,c.keep));
+   if(p.cards.length>=6){let extra=0;while(p.cards.length>=5){const s=bestSet(p);if(!s)break;extra+=trade(p,s)}if(extra)place2(p,extra,false)}
+   render();if(checkWin(p))return;await sleep(SPEED/2)}}
+ g.sel=g.tgt=-1;const f=fortify2(p);if(f)g.hl=f;render();checkWin(p);await sleep(SPEED)}
+function fortify2(p){const hl=new Set();let moved=0,steps=0;const k=goal2(p),st=k!=null?stagingFor(p,k):null;
+ const front=t=>enemyAdj(p.id,t).length>0;
+ const need=t=>{const isOwnBorder=ownsCont(p.id,TER[t][1]);return threatOn(p.id,t)*(isOwnBorder?1.4:1)-g.arm[t]+(t===st?6:0)};
+ for(const src of terrs(p.id).filter(t=>!front(t)&&g.arm[t]>1).sort((a,b)=>g.arm[b]-g.arm[a])){
+  const dst=argmax(reachable(p.id,src).filter(front),need);if(dst==null)continue;
+  const n=clampMove(p.id,src,dst,g.arm[src]-1);if(!n)continue;g.arm[src]-=n;g.arm[dst]+=n;moved+=n;steps++;hl.add(src);hl.add(dst)}
+ for(let it=0;it<8;it++){const fr=terrs(p.id).filter(front);if(fr.length<2)break;
+  const rich=argmax(fr,t=>-need(t)),poor=argmax(reachable(p.id,rich).filter(front),need);if(poor==null)break;
+  const gap=Math.floor((need(poor)-need(rich))/2),n=clampMove(p.id,rich,poor,Math.min(gap,g.arm[rich]-1-keepBack(p,rich)));
+  if(n<2)break;g.arm[rich]-=n;g.arm[poor]+=n;moved+=n;steps++;hl.add(rich);hl.add(poor)}
+ if(moved)log(`🚚 ${nm(p)} verschiebt insgesamt ${moved} Armeen (${steps} Bewegung${steps>1?'en':''} entlang eigener Ketten)`);
+ return moved?[...hl]:null}
+
+// ====================== Ablauf ======================
+async function runGame(){
+ g.phase='setup';const n=g.players.length;
+ while(g.players.some(p=>p.left>0)){for(const p of g.players){if(p.left<=0)continue;g.cur=p.id;
+  if(p.bot||g.autoSetup){if(p.bot)place2(p,1,true);else botPlace(p,1);p.left--;if(p.bot){render();await sleep(SPEED/6)}}
+  else{const t=await humanClick(i=>g.owner[i]===p.id,'Setze 1 Armee auf ein eigenes Gebiet ('+p.left+' übrig)',['autoSetup']);
+   if(t==='autoSetup'){g.autoSetup=true;botPlace(p,1)}else g.arm[t]++;p.left--}}}
+ log('— Aufbau beendet. Der Kampf beginnt! —');g.turn=1;g.cur=0;
+ let human=g.players.find(p=>!p.bot),humanOutShown=false;
+ while(g.winner<0&&g.turn<=MAXTURN){const p=g.players[g.cur];
+  if(!p.out){g.conquered=false;g.sel=g.tgt=-1;g.hl=[];if(p.bot)await botTurn2(p);else await humanTurn(p);
+   if(g.winner<0&&g.conquered&&!p.out){const c=drawCard(p);if(c)log(`${nm(p)} erhält eine Risikokarte${p.bot?'':': '+cardTxt(c)}`)}}
+  if(g.winner>=0)break;
+  if(HAS_DOM&&human&&human.out&&!humanOutShown){humanOutShown=true;
+   if(await ask('<h2>💀 Du wurdest ausgelöscht.</h2>',[['Weiter zusehen',false],['Neues Spiel',true]]))return location.reload();$('#speed').value='15';SPEED=15}
+  do{g.cur=(g.cur+1)%n}while(g.players[g.cur].out);g.turn++}
+ g.phase='over';render();
+ if(HAS_DOM&&g.winner>=0){const w=g.players[g.winner];
+  const ms=g.missions?'<p>'+g.players.map(p=>`${p.name}: ${missionText(p.mission)}`).join('<br>')+'</p>':'';
+  if(await ask(`<h2>${w.bot?'💻 '+w.name+' gewinnt.':'🏆 Du hast gewonnen!'}</h2>${ms}`,[['Neues Spiel',true],['Karte ansehen',false]]))location.reload()}}
+
+async function botTurn(p){g.phase='bot';render();await sleep(SPEED);
+ let pool=reinforcement(p.id);while(p.cards.length>=5){const s=bestSet(p);if(!s)break;pool+=trade(p,s)}
+ const add=botPlace(p,pool);g.hl=[...add.keys()];log(`${nm(p)} setzt ${pool} Armeen`);render();await sleep(SPEED);
+ for(let it=0;it<120;it++){if(checkWin(p))return;const c=botAttackChoice(p);if(!c)break;
+  g.hl=[c.from,c.to];g.sel=c.from;g.tgt=c.to;
+  let used=0;while(g.arm[c.from]>1&&g.arm[c.to]>0){used=battle(c.from,c.to);if(winProb(g.arm[c.from]-1,g.arm[c.to])<0.3)break}
+  render();await sleep(SPEED);
+  if(g.arm[c.to]===0){conquer(p,c.from,c.to,botMove(p,c.from,c.to,used));
+   if(p.cards.length>=6){let extra=0;while(p.cards.length>=5){const s=bestSet(p);if(!s)break;extra+=trade(p,s)}if(extra)botPlace(p,extra)}
+   render();if(checkWin(p))return;await sleep(SPEED/2)}}
+ g.sel=g.tgt=-1;const f=botFortify(p);if(f)g.hl=f;render();checkWin(p);await sleep(SPEED)}
+
+async function humanTurn(p){g.phase='reinforce';g.fortified=false;
+ if(p.cards.length>=5)log('Du hast 5 oder mehr Karten und musst eintauschen.');
+ g.pool=reinforcement(p.id);while(p.cards.length>=5)g.pool+=await humanTrade(p,true);
+ log(`Du erhältst ${g.pool} Armeen`);
+ await placeLoop(p,'Verstärken');
+ g.phase='attack';g.sel=g.tgt=-1;
+ for(;;){if(checkWin(p))return;
+  const r=await humanInput();
+  if(r.b==='endAttack')break;
+  if(r.b==='roll'||r.b==='blitz'){if(g.sel<0||g.tgt<0)continue;const from=g.sel,to=g.tgt;let used=0;
+   do{used=battle(from,to);if(r.b==='blitz'){render();await sleep(Math.min(SPEED,90))}}while(r.b==='blitz'&&g.arm[from]>1&&g.arm[to]>0);
+   if(g.arm[to]===0){const max=g.arm[from]-1;let mv=used;
+    if(max>used)mv=await ask(`<h3>${TER[to][0]} erobert!</h3><p>Wie viele Armeen ziehst du nach? (mind. ${used})</p><input type="range" id="mv" min="${used}" max="${max}" value="${max}"><p style="text-align:center;font-size:20px"><b id="mvv">${max}</b></p>`,
+     [['Nachziehen',()=>+$('#mv').value]],()=>{$('#mv').oninput=e=>$('#mvv').textContent=e.target.value});
+    conquer(p,from,to,mv);g.tgt=-1;g.sel=g.arm[to]>=2&&enemyAdj(p.id,to).length?to:(g.arm[from]>=2?from:-1);
+    if(p.cards.length>=6&&!checkWin(p)){log('Du hast 6 oder mehr Karten und musst sofort eintauschen.');const keep=g.phase;g.phase='bonus';g.pool=0;
+     while(p.cards.length>=5)g.pool+=await humanTrade(p,true);await placeLoop(p,'Bonusarmeen setzen');g.phase=keep}}
+   else if(g.arm[from]<2){g.sel=-1;g.tgt=-1}
+   render();continue}
+  if(r.c!=null){const t=r.c;
+   if(g.owner[t]===p.id){if(g.arm[t]>=2&&enemyAdj(p.id,t).length){g.sel=t;g.tgt=-1}}
+   else if(g.sel>=0&&isAdj(g.sel,t))g.tgt=t;render()}}
+ g.phase='fortify';g.sel=g.tgt=-1;g.moves=0;
+ for(;;){const r=await humanInput();if(r.b==='endTurn')break;
+  if(r.c!=null){const t=r.c;if(g.owner[t]!==p.id)continue;
+   if(g.sel>=0&&t!==g.sel&&reachable(p.id,g.sel).includes(t)){const max=g.arm[g.sel]-1;
+    const n=await ask(`<h3>Verschieben: ${TER[g.sel][0]} → ${TER[t][0]}</h3><input type="range" id="mv" min="1" max="${max}" value="${max}"><p style="text-align:center;font-size:20px"><b id="mvv">${max}</b></p>`,
+     [['Verschieben',()=>+$('#mv').value],['Abbrechen',null]],()=>{$('#mv').oninput=e=>$('#mvv').textContent=e.target.value});
+    if(n){const k=clampMove(p.id,g.sel,t,n);g.arm[g.sel]-=k;g.arm[t]+=k;g.moves++;log(`🚚 Du verschiebst ${k} Armeen: ${TER[g.sel][0]} → ${TER[t][0]}`);g.hl=[g.sel,t];g.sel=-1}}
+   else if(t===g.sel)g.sel=-1;
+   else if(g.arm[t]>=2&&reachable(p.id,t).length)g.sel=t;render()}}
+ g.sel=g.tgt=-1;checkWin(p)}
+
+async function placeLoop(p,label){
+ while(g.pool>0){const r=await humanInput();
+  if(r.b==='trade'){g.pool+=await humanTrade(p,false);continue}
+  if(r.b==='autoPlace'){const add=botPlace(p,g.pool);g.hl=[...add.keys()];g.pool=0;break}
+  if(r.b&&r.b.startsWith('amt')){g.amount=r.b==='amtAll'?Infinity:+r.b.slice(3);render();continue}
+  if(r.c!=null&&g.owner[r.c]===p.id){const k=Math.min(g.pool,g.amount);g.arm[r.c]+=k;g.pool-=k;render()}}}
+async function humanTrade(p,forced){const sets=allSets(p);if(!sets.length)return 0;
+ const best=bestSet(p);
+ const res=await ask(`<h3>🃏 Karten eintauschen${forced?' (Pflicht)':''}</h3><p>Aktueller Wert: <b>${tradeValue(g.trades)} Armeen</b>. Wähle 3 Karten: drei gleiche, drei verschiedene oder mit Joker.</p>
+  <div class="cardl">${p.cards.map((c,i)=>`<label><input type="checkbox" data-ci="${i}" ${best.includes(i)?'checked':''}> ${cardTxt(c)} <small>(${CTN[c.type]}${c.t>=0&&g.owner[c.t]===p.id?', dein Gebiet: +2':''})</small></label>`).join('')}</div>`,
+  [['Eintauschen',()=>[...document.querySelectorAll('[data-ci]:checked')].map(x=>+x.dataset.ci),()=>{const s=[...document.querySelectorAll('[data-ci]:checked')].map(x=>+x.dataset.ci);return validSet(s.map(i=>p.cards[i]))?'':'Kein gültiges Set (genau 3 Karten).'}],
+   ...(forced?[]:[['Abbrechen',null]])]);
+ if(!res)return 0;const v=trade(p,res);render();return v}
+
+// ====================== UI ======================
+const $=s=>document.querySelector(s);
+let inputR=null,clickOK=null,extraBtns=[];
+function humanInput(){return new Promise(r=>{inputR=r;render()})}
+function humanClick(ok,msg,btns=[]){g.msg=msg;clickOK=ok;extraBtns=btns;return new Promise(r=>{inputR=x=>{if(x.b){r(x.b)}else if(ok(x.c))r(x.c);else humanClick(ok,msg,btns).then(r)};render()})}
+function send(x){if(!inputR)return;const r=inputR;inputR=null;clickOK=null;extraBtns=[];r(x)}
+function openModal(html,btns,after){$('#mbody').innerHTML=html+'<div id="merr"></div>';const bt=$('#mbtns');bt.innerHTML='';
+ btns.forEach(([l,f],i)=>{const b=document.createElement('button');b.type='button';b.textContent=l;if(i===0)b.className='pri';b.onclick=f;bt.appendChild(b)});
+ $('#modal').hidden=false;if(after)after();const f=$('#mbtns button');if(f)f.focus()}
+function ask(html,buttons,after){return new Promise(res=>openModal(html,buttons.map(([l,v,val])=>[l,()=>{
+ if(val){const e=val();if(e){$('#merr').textContent=e;return}}const o=typeof v==='function'?v():v;$('#modal').hidden=true;res(o)}]),after))}
+function log(s){if(!HAS_DOM)return;const d=document.createElement('div');d.innerHTML=s;const L=$('#log');L.prepend(d);while(L.children.length>250)L.lastChild.remove()}
+
+function validTargets(){const p=g.players[g.cur];if(!inputR||p.bot)return new Set();
+ if(clickOK)return new Set(terrs(p.id));
+ if(g.phase==='reinforce'||g.phase==='bonus')return new Set(terrs(p.id));
+ if(g.phase==='attack')return new Set(g.sel>=0?enemyAdj(p.id,g.sel):attackSources(p.id));
+ if(g.phase==='fortify')return new Set(g.sel>=0?reachable(p.id,g.sel):fortSources(p.id));
+ return new Set()}
+function render(){if(!HAS_DOM||!g)return;renderMap();renderSide()}
+const pathOf=ps=>ps.map(p=>'M'+p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')+'Z').join('');
+const cellPts=i=>GEO.cell[i].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+let mapBuilt=false;
+const CLBL={na:[200,46,'middle'],sa:[300,808,'middle'],eu:[545,305,'middle'],af:[690,668,'middle'],as:[1505,300,'middle'],au:[1460,830,'middle']};
+function buildMap(){const svg=$('#map');let s=`<defs>
+ <radialGradient id="ocean" gradientUnits="userSpaceOnUse" cx="800" cy="420" r="1150"><stop offset="0" stop-color="#2f78ae"/><stop offset=".65" stop-color="#1d5584"/><stop offset="1" stop-color="#0f3354"/></radialGradient>
+ <pattern id="wv" width="38" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 Q9.5 3 19 9 T38 9" fill="none" stroke="#ffffff10" stroke-width="1.6"/></pattern>
+ <pattern id="paper" width="120" height="120" patternUnits="userSpaceOnUse"><rect width="120" height="120" fill="#000" opacity="0"/>${Array.from({length:40},(_,k)=>`<circle cx="${(k*53)%120}" cy="${(k*71)%120}" r="${1+(k%3)}" fill="#5a3e1a" opacity=".05"/>`).join('')}</pattern>
+ <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="5"/></filter>
+ <filter id="glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter>
+ ${GEO.LP.map((ps,li)=>`<clipPath id="lm${li}"><path d="${pathOf(ps)}"/></clipPath>`).join('')}</defs>
+ <rect x="-1600" y="-900" width="${MW*3}" height="${MH*3}" fill="url(#ocean)"/><rect x="-1600" y="-900" width="${MW*3}" height="${MH*3}" fill="url(#wv)"/>`;
+ for(let lon=-160;lon<=180;lon+=20){const x=LX0(lon);s+=`<line x1="${x}" y1="0" x2="${x}" y2="${MH}" stroke="#ffffff0d" stroke-width="1"/>`}
+ for(let lat=-40;lat<=80;lat+=20){const y=LY0(lat);s+=`<line x1="0" y1="${y}" x2="${MW}" y2="${y}" stroke="#ffffff${lat===0?'1f':'0d'}" stroke-width="1" ${lat===0?'stroke-dasharray="10 6"':''}/>`}
+ // Kompassrose
+ s+=`<g transform="translate(115,790)" opacity=".75"><circle r="46" fill="none" stroke="#e8d9a8" stroke-width="1.5"/><circle r="38" fill="none" stroke="#e8d9a8" stroke-width=".8"/>
+  <path d="M0-52 L7-7 L52 0 L7 7 L0 52 L-7 7 L-52 0 L-7-7Z" fill="#e8d9a8"/><path d="M0-52 L7-7 L0 0Z M52 0 L7 7 L0 0Z M0 52 L-7 7 L0 0Z M-52 0 L-7-7 L0 0Z" fill="#8c6a2a"/>
+  <text y="-58" text-anchor="middle" font-size="15" font-weight="bold" fill="#e8d9a8">N</text></g>`;
+ // Landschatten + Landgrund
+ s+=`<g opacity=".55" transform="translate(4,6)">${GEO.LP.map(ps=>`<path d="${pathOf(ps)}" fill="#04121f" filter="url(#shadow)"/>`).join('')}</g>`;
+ s+=`<g>${GEO.LP.map(ps=>`<path d="${pathOf(ps)}" fill="none" stroke="#9fd3f0" stroke-opacity=".35" stroke-width="7" filter="url(#glow)"/>`).join('')}</g>`;
+ s+=`<g>${TER.map((t,i)=>`<polygon points="${cellPts(i)}" clip-path="url(#lm${GEO.landOf[i]})" fill="${CONT[t[1]].c}"/>`).join('')}</g>`;
+ s+=`<g id="mFill"></g><g pointer-events="none">`;
+ s+=GEO.LP.map(ps=>`<path d="${pathOf(ps)}" fill="url(#paper)"/>`).join('');
+ // Binnengrenzen, Kontinentgrenzen
+ GEO.segs.forEach(g=>{const cross=TER[g.i][1]!==TER[g.j][1],d=`M${g.A[0].toFixed(1)},${g.A[1].toFixed(1)}L${g.B[0].toFixed(1)},${g.B[1].toFixed(1)}`;
+  s+=cross?`<path d="${d}" clip-path="url(#lm${g.li})" stroke="#fff3c4" stroke-width="5" stroke-opacity=".85"/><path d="${d}" clip-path="url(#lm${g.li})" stroke="#3a2a12" stroke-width="1.6" stroke-dasharray="6 4"/>`
+   :`<path d="${d}" clip-path="url(#lm${g.li})" stroke="#2a1d0c" stroke-width="1.3" stroke-opacity=".6"/>`});
+ s+=GEO.LP.map(ps=>`<path d="${pathOf(ps)}" fill="none" stroke="#2b1d0e" stroke-width="2.2" stroke-linejoin="round"/>`).join('');
+ s+=LAKES.map(pl=>`<path d="${pathOf([pl.map(([a,b])=>proj(a,b))])}" fill="#22608f" stroke="#2b1d0e" stroke-width="1.5"/>`).join('');
+ // Seewege
+ SEA.forEach(([a,b])=>{const A=TER[a],B=TER[b];
+  if((a===TI['Alaska']&&b===TI['Kamtschatka'])||(b===TI['Alaska']&&a===TI['Kamtschatka'])){const al=TER[TI['Alaska']],ka=TER[TI['Kamtschatka']];
+   s+=`<path d="M${al[2]},${al[3]} Q30,${al[3]-40} 0,${al[3]-30}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="8 6" opacity=".85"/><path d="M${ka[2]},${ka[3]} Q1570,${ka[3]-40} ${MW},${ka[3]-30}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="8 6" opacity=".85"/>`}
+  else{const mx=(A[2]+B[2])/2,my=(A[3]+B[3])/2,dx=B[2]-A[2],dy=B[3]-A[3],L=Math.hypot(dx,dy),bend=Math.min(40,L*.12);
+   s+=`<path d="M${A[2]},${A[3]} Q${(mx-dy/L*bend).toFixed(1)},${(my+dx/L*bend).toFixed(1)} ${B[2]},${B[3]}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="8 6" opacity=".85"/>`}});
+ CK.forEach(k=>{const[x,y,a]=CLBL[k];s+=`<text x="${x}" y="${y}" text-anchor="${a}" font-size="24" font-weight="800" fill="${CONT[k].c}" stroke="#0b1f33" stroke-width="5" paint-order="stroke" letter-spacing="1">${CONT[k].n} +${CONT[k].b}</text>`});
+ TER.forEach(t=>{s+=`<text x="${t[2]}" y="${t[3]-21}" text-anchor="middle" font-size="13" font-weight="700" fill="#1b1206" stroke="#fff8e6" stroke-width="3.2" paint-order="stroke">${t[0]}</text>`});
+ s+=`</g><g id="mDyn" pointer-events="none"></g>`;
+ svg.innerHTML=s;mapBuilt=true}
+function renderMap(){if(!mapBuilt)buildMap();const VT=validTargets(),strong=(g.phase==='attack'||g.phase==='fortify')&&g.sel>=0;
+ let f='';TER.forEach((t,i)=>{const o=g.owner[i],col=o>=0?g.players[o].color:'#999';
+  f+=`<polygon class="terr" data-t="${i}" points="${cellPts(i)}" clip-path="url(#lm${GEO.landOf[i]})" fill="${col}" fill-opacity="${VT.size&&!VT.has(i)?.2:.6}"><title>${t[0]} (${CONT[t[1]].n}) – ${o>=0?g.players[o].name:''}: ${g.arm[i]} Armeen</title></polygon>`});
+ $('#mFill').innerHTML=f;
+ let s='';
+ TER.forEach((t,i)=>{const sel=i===g.sel||i===g.tgt,hl=g.hl.includes(i);
+  if(sel||hl)s+=`<polygon points="${cellPts(i)}" clip-path="url(#lm${GEO.landOf[i]})" fill="${sel?'#ffffff33':'#ffd23f22'}" stroke="${sel?'#fff':'#ffd23f'}" stroke-width="7"/>`;
+  if(VT.has(i))s+=`<polygon points="${cellPts(i)}" clip-path="url(#lm${GEO.landOf[i]})" fill="none" stroke="#ffd23f" stroke-width="${strong?8:5}" class="pulse"/>`});
+ if(g.sel>=0&&g.tgt>=0){const A=TER[g.sel],B=TER[g.tgt],dx=B[2]-A[2],dy=B[3]-A[3],L=Math.hypot(dx,dy)||1,ex=B[2]-dx/L*20,ey=B[3]-dy/L*20;
+  s+=`<line x1="${A[2]}" y1="${A[3]}" x2="${ex}" y2="${ey}" stroke="#fff" stroke-width="6" opacity=".95"/><polygon points="${B[2]-dx/L*8},${B[3]-dy/L*8} ${ex-dy/L*11},${ey+dx/L*11} ${ex+dy/L*11},${ey-dx/L*11}" fill="#fff"/>`}
+ TER.forEach((t,i)=>{const o=g.owner[i],col=o>=0?g.players[o].color:'#999',txt=o>=0&&g.players[o].ci===3?'#000':'#fff',n=g.arm[i],r=n>=100?19:n>=10?17:15;
+  s+=`<circle cx="${t[2]}" cy="${t[3]}" r="${r+2}" fill="#0008"/><circle cx="${t[2]}" cy="${t[3]}" r="${r}" fill="${col}" stroke="#fff" stroke-width="2.5"/><text x="${t[2]}" y="${t[3]+5.5}" text-anchor="middle" font-size="${n>=100?14:16}" font-weight="800" fill="${txt}">${n}</text>`});
+ $('#mDyn').innerHTML=s}
+function reason(a){const p=g.players[g.cur];
+ if(a==='trade')return allSets(p).length?'':'Kein gültiges Kartenset';
+ if(a==='roll'||a==='blitz')return g.sel<0?'Wähle zuerst ein eigenes Gebiet (mind. 2 Armeen)':g.tgt<0?'Wähle ein angrenzendes feindliches Gebiet':'';
+ return''}
+function renderSide(){const cp=g.players[g.cur],me=g.players.find(p=>!p.bot)||g.players[0];
+ $('#players').innerHTML=g.players.map(p=>`<div class="pl ${p.id===g.cur&&g.phase!=='over'?'cur':''} ${p.out?'out':''}"><span class="dot" style="background:${p.color}"></span><div><b>${p.name}</b><br>
+  <small>${CK.filter(k=>ownsCont(p.id,k)).map(k=>`<span style="background:${CONT[k].c};border-radius:4px;padding:0 3px">${CONT[k].n.slice(0,3)}</span>`).join(' ')}</small></div>
+  <div class="r">🗺️ ${terrs(p.id).length} · 🪖 ${armies(p.id)}<br>🃏 ${p.cards.length}${g.phase==='setup'&&p.left>0?' · Rest '+p.left:''}</div></div>`).join('');
+ let st;const hum=!cp.bot&&inputR;
+ if(g.phase==='over')st=g.winner>=0?`🏆 ${g.players[g.winner].name} hat gewonnen!`:'Spiel beendet';
+ else if(clickOK&&hum)st='👉 '+g.msg;
+ else if(cp.bot)st=`💻 ${cp.name} ist am Zug …`;
+ else if(g.phase==='reinforce'||g.phase==='bonus')st=`Verstärken: noch <b>${g.pool}</b> Armeen setzen – klicke eigene Gebiete`;
+ else if(g.phase==='attack')st=g.sel<0?'Angreifen: Wähle ein eigenes Gebiet mit mind. 2 Armeen':g.tgt<0?`Von ${TER[g.sel][0]}: Wähle das Ziel`:`${TER[g.sel][0]} (${g.arm[g.sel]}) ⚔️ ${TER[g.tgt][0]} (${g.arm[g.tgt]}) – Siegchance ${Math.round(winProb(g.arm[g.sel]-1,g.arm[g.tgt])*100)} %`;
+ else if(g.phase==='fortify')st=(g.sel<0?'Verschieben: Wähle ein Startgebiet – beliebig viele Bewegungen entlang eigener Ketten':`Von ${TER[g.sel][0]} (${g.arm[g.sel]}): Wähle ein über eigene Gebiete verbundenes Ziel (erneut klicken = abwählen)`)+(g.moves?` · ${g.moves} Bewegung(en) bisher`:'');
+ else st='…';
+ $('#status').innerHTML=st;
+ $('#diceBox').innerHTML=g.dice?g.dice.A.map(v=>`<div class="die a">${v}</div>`).join('')+'<span style="margin:0 4px">vs</span>'+g.dice.D.map(v=>`<div class="die d">${v}</div>`).join(''):'<small>Würfel erscheinen beim Angriff</small>';
+ const B=[];
+ if(hum&&clickOK){if(extraBtns.includes('autoSetup'))B.push(['autoSetup','⚡ Automatisch verteilen','full pri'])}
+ else if(hum&&(g.phase==='reinforce'||g.phase==='bonus')){[['amt1','+1'],['amt3','+3'],['amt5','+5'],['amtAll','Alle']].forEach(([a,l])=>{const v=a==='amtAll'?Infinity:+a.slice(3);B.push([a,l,g.amount===v?'on':''])});
+  if(g.phase==='reinforce')B.push(['trade','🃏 Karten eintauschen','']);B.push(['autoPlace','⚡ Automatisch verteilen','pri'])}
+ else if(hum&&g.phase==='attack')B.push(['roll','🎲 Angreifen (1 Wurf)','pri'],['blitz','⚔️ Bis zum Ende','pri'],['endAttack','Weiter zu Verschieben ➜','full']);
+ else if(hum&&g.phase==='fortify')B.push(['endTurn','Zug beenden ➜','full pri']);
+ const ctl=$('#ctl');ctl.innerHTML='';
+ B.forEach(([a,l,c])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.className=c||'';const why=reason(a);b.disabled=!!why;b.title=why||l;b.onclick=()=>send({b:a});ctl.appendChild(b)});
+ if(!B.length){ctl.innerHTML=`<div class="full" style="color:#666;font-size:13px">${g.phase==='over'?'Spiel beendet':'Bitte warten …'}</div>`}
+ $('#mission').innerHTML=`<b>🎯 ${g.missions?'Deine Mission':'Ziel'}:</b> ${missionText(me.mission)}<br><small>Regel: Karten Ausgeschiedener ${g.rules&&g.rules.cardsOnKill?'gehen an den Eroberer':'werden abgelegt'}${g.rules&&g.rules.def3?' · Verteidigung bis 3 Würfel':''}${g.rules&&g.rules.slowCards?' · Kartenwerte +3':''}</small>`;
+ $('#cards').innerHTML=`<b>Deine Karten (${me.cards.length}):</b> ${me.cards.map(cardTxt).join(' · ')||'–'}<br>Nächster Eintauschwert: <b>${tradeValue(g.trades)}</b> · Verstärkung: ${reinforcement(me.id)}`;
+ $('#conts').innerHTML=CK.map(k=>{const o=CT[k].map(i=>g.owner[i]),own=o.every(x=>x===o[0])?g.players[o[0]]:null;
+  return `<div style="display:flex;justify-content:space-between"><span><span style="display:inline-block;width:10px;height:10px;background:${CONT[k].c};margin-right:4px"></span>${CONT[k].n} (+${CONT[k].b})</span><span>${own?nm(own):CT[k].filter(i=>g.owner[i]===me.id).length+'/'+CT[k].length+' deins'}</span></div>`}).join('')}
+
+// ====================== Musik ======================
+// Drei Stile werden live per Web Audio erzeugt; eigene Titel werden im Browser (IndexedDB) gespeichert.
+const Music=(()=>{
+ let ctx=null,master=null,bus=null,rev=null,timer=null,style='off',vol=0.5,step=0,next=0,bar=0,seed=1,noiseBuf=null;
+ const KEY='risiko-music';
+ const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const hz=m=>440*Math.pow(2,(m-69)/12);
+ function init(){if(ctx)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  ctx=new AC();master=ctx.createGain();master.gain.value=0;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;master.connect(comp);comp.connect(ctx.destination);
+  bus=ctx.createGain();bus.connect(master);
+  rev=ctx.createConvolver();const len=ctx.sampleRate*3,ir=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2)}
+  rev.buffer=ir;const rg=ctx.createGain();rg.gain.value=.32;rev.connect(rg);rg.connect(master);return true}
+ function noise(){if(noiseBuf)return noiseBuf;const n=ctx.sampleRate*2;noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return noiseBuf}
+ function out(node,wet){node.connect(bus);if(wet)node.connect(rev)}
+ // ---- Klangerzeuger ----
+ function tone(t,m,dur,o={}){const{type='sine',gain=.15,a=.01,r=.3,wet=false,cut=0,cutEnv=0,det=0,vib=0,q=.8}=o;
+  const os=ctx.createOscillator(),g=ctx.createGain();os.type=type;os.frequency.value=hz(m);os.detune.value=det;let last=os;
+  if(cut){const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=q;f.frequency.setValueAtTime(cut,t);
+   if(cutEnv){f.frequency.linearRampToValueAtTime(cut+cutEnv,t+a+.04);f.frequency.exponentialRampToValueAtTime(Math.max(80,cut*.8),t+dur+r)}os.connect(f);last=f}
+  if(vib){const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=5.2;lg.gain.value=vib;l.connect(lg);lg.connect(os.detune);l.start(t);l.stop(t+dur+r+.05)}
+  last.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+a);g.gain.setValueAtTime(gain,t+Math.max(a,dur));
+  g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(a,dur)+r);out(g,wet);os.start(t);os.stop(t+dur+r+.05)}
+ function brass(t,m,dur,gain=.05){[-6,6].forEach(d=>tone(t,m,dur,{type:'sawtooth',gain,a:.04,r:.25,cut:500,cutEnv:1900,det:d,wet:true,vib:d>0?8:0}))}
+ function strings(t,m,dur,gain=.03,a=.3){[-9,0,9].forEach(d=>tone(t,m,dur,{type:'sawtooth',gain,a,r:dur*.4+.3,cut:1300,det:d,wet:true}))}
+ function drum(t,f0,f1,gain,dec,nz=0){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dec*.5);
+  g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);o.connect(g);out(g,true);o.start(t);o.stop(t+dec+.05);
+  if(nz)hiss(t,{gain:nz,dur:dec*.35,type:'lowpass',freq:900})}
+ function hiss(t,o={}){const{gain=.06,dur=.05,type='highpass',freq=7000,q=.7,wet=false,a=0}=o;const s=ctx.createBufferSource();s.buffer=noise();
+  const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=ctx.createGain();
+  if(a){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+a)}else g.gain.setValueAtTime(gain,t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+a+dur);s.connect(f);f.connect(g);out(g,wet);s.start(t,rnd()*1.5);s.stop(t+a+dur+.05)}
+ function bell(t,m,gain=.05){[[1,1],[2.76,.45],[5.4,.25],[8.9,.12]].forEach(([k,v])=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hz(m)*k;
+  g.gain.setValueAtTime(gain*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+4/k+.5);o.connect(g);out(g,true);o.start(t);o.stop(t+4/k+.6)})}
+ // ---- Stil: Kampf (138 BPM, d-Moll) ----
+ const K={bpm:138,prog:[[50,[50,53,57]],[46,[46,50,53]],[48,[48,52,55]],[45,[45,49,52]]],mel:[62,64,65,67,69,70,72,74]};
+ function kampf(t,s){const st=(60/K.bpm)/4,[root,ch]=K.prog[Math.floor(bar/2)%4],first=bar%2===0;
+  if([0,3,6,8,11,14].includes(s))drum(t,s%8===0?95:75,42,s%8===0?.7:.45,.5,.18);
+  if(s===4||s===12)hiss(t,{gain:.14,dur:.14,type:'bandpass',freq:1900,q:1.1,wet:true});
+  if(bar%4===3&&s>=12)hiss(t,{gain:.07+.02*(s-12),dur:.07,type:'bandpass',freq:2200,q:1});
+  tone(t,root-12+(s%4===2?7:s%8===4?12:0),st*.8,{type:'sawtooth',gain:.045,a:.005,r:.05,cut:900});
+  if(s%4===0)tone(t,root-24,st*3.5,{type:'sine',gain:.16,a:.01,r:.1});
+  if(first&&s===0){ch.forEach(m=>brass(t,m+12,st*3,.032));if(bar%8===0)hiss(t,{gain:.12,dur:1.6,freq:5000,wet:true})}
+  if(first&&(s===6||s===10))ch.forEach(m=>brass(t,m+12,st*1.4,.024));
+  if(Math.floor(bar/2)%2===1&&s%4===0&&rnd()<.75){const m=pick(K.mel);brass(t,m+(rnd()<.3?12:0),st*3,.03)}}
+ // ---- Stil: Glorreich (100 BPM, B-Dur, Marsch) ----
+ const GL={bpm:100,prog:[[46,[58,62,65]],[51,[58,63,67]],[46,[58,62,65]],[53,[57,60,65]],[43,[58,62,67]],[51,[58,63,67]],[53,[57,60,65]],[46,[58,62,65]]],
+  fan:[[0,65,2],[2,65,1],[3,65,1],[4,70,4],[8,74,3],[11,72,1],[12,70,4]],fan2:[[0,72,3],[3,70,1],[4,69,2],[6,67,2],[8,65,6],[14,67,2]]};
+ function glorreich(t,s){const st=(60/GL.bpm)/4,[root,ch]=GL.prog[bar%8];
+  if(s===0||s===8)drum(t,hz(root-12)*1.02,hz(root-12),.55,1.1,.08);
+  if([0,4,8,12].includes(s))hiss(t,{gain:.09,dur:.1,type:'bandpass',freq:1600,q:.9,wet:true});
+  if(s===13||s===14||s===15)hiss(t,{gain:.05,dur:.05,type:'bandpass',freq:1800,q:.9});
+  if(s===0){ch.forEach(m=>{brass(t,m,st*7,.022);strings(t,m+12,st*15,.012,.4)});tone(t,root-12,st*14,{type:'triangle',gain:.14,a:.02,r:.4})}
+  if(s===8)ch.forEach(m=>brass(t,m,st*6,.018));
+  if(bar%8===0&&s===0)hiss(t,{gain:.13,dur:2.2,freq:4500,wet:true});
+  const F=bar%4<2?GL.fan:GL.fan2;if(bar%2===0||bar%8>=4)F.forEach(([at,m,l])=>{if(at===s)tone(t,m+12,st*l*.9,{type:'sawtooth',gain:.045,a:.02,r:.15,cut:2600,wet:true,vib:12})})}
+ // ---- Stil: Düster (60 BPM, c-Moll/phrygisch) ----
+ const DU={bpm:60,prog:[[36,[48,51,55]],[37,[49,53,56]],[36,[48,51,55]],[34,[46,49,53]]],bel:[60,63,65,67,68,72,75]};
+ function duester(t,s){const st=(60/DU.bpm)/4,[root,ch]=DU.prog[Math.floor(bar/2)%4];
+  if(bar%2===0&&s===0){tone(t,root,st*30,{type:'sawtooth',gain:.06,a:2.5,r:3,cut:260});tone(t,root-12,st*30,{type:'sine',gain:.14,a:2,r:3});
+   ch.forEach(m=>strings(t,m+12,st*28,.014,3));hiss(t,{gain:.05,dur:4,type:'lowpass',freq:500,a:3,wet:true})}
+  if(s===0||s===3)drum(t,60,38,s?.22:.32,.6);
+  if(s%4===2&&rnd()<.22)bell(t,pick(DU.bel),.04);
+  if(bar%4===2&&s===8)ch.forEach(m=>tone(t,m+24,st*10,{type:'triangle',gain:.018,a:1.2,r:2,cut:900,wet:true,vib:6}))}
+ const STY={kampf:{f:kampf,bpm:K.bpm},glorreich:{f:glorreich,bpm:GL.bpm},duester:{f:duester,bpm:DU.bpm}};
+ function tick(){if(!STY[style])return;const S2=STY[style],st=(60/S2.bpm)/4;
+  while(next<ctx.currentTime+.25){try{S2.f(next,step)}catch(e){}step++;if(step===16){step=0;bar++}next+=st}}
+ function fade(to,sec){const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(to,t+sec)}
+ // ---- Eigene Musik ----
+ let audio=null,tracks=[],ti=0,url=null,memOnly=false;
+ const DBN='risiko-musik';
+ function db(){return new Promise((res,rej)=>{try{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('t',{keyPath:'id',autoIncrement:true});
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+ async function loadTracks(){try{const d=await db();tracks=await new Promise((res,rej)=>{const q=d.transaction('t').objectStore('t').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}catch(e){memOnly=true}return tracks}
+ async function addFiles(files){for(const f of files){if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name))continue;
+   const rec={name:f.name.replace(/\.[^.]+$/,''),blob:f};
+   try{if(memOnly)throw 0;const d=await db();rec.id=await new Promise((res,rej)=>{const q=d.transaction('t','readwrite').objectStore('t').add(rec);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+   catch(e){memOnly=true;rec.id=Date.now()+Math.random()}
+   tracks.push(rec)}return tracks}
+ async function removeTrack(id){tracks=tracks.filter(t=>t.id!==id);try{if(!memOnly){const d=await db();d.transaction('t','readwrite').objectStore('t').delete(id)}}catch(e){}
+  if(style==='eigene'){if(!tracks.length)set('off');else playTrack(ti%tracks.length)}}
+ function playTrack(i){if(!tracks.length)return;ti=(i+tracks.length)%tracks.length;if(!audio){audio=new Audio();audio.addEventListener('ended',()=>playTrack(ti+1))}
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(tracks[ti].blob);audio.src=url;audio.volume=vol;audio.play().catch(()=>{});onChange()}
+ let onChange=()=>{};
+ function save(){try{localStorage.setItem(KEY,JSON.stringify({style,vol}))}catch(e){}}
+ function set(s){const was=style;style=s;save();
+  if(was==='eigene'&&s!=='eigene'&&audio)audio.pause();
+  if(ctx&&STY[was]&&!STY[s])fade(0,.6);
+  if(s==='eigene'){if(!tracks.length){style='off';save();onChange();return false}playTrack(ti);return true}
+  if(!STY[s]){onChange();return true}
+  if(!init())return false;if(ctx.state==='suspended')ctx.resume();
+  step=0;bar=0;seed=Math.floor(Math.random()*1e6)+1;
+  if(STY[was]){fade(0,.3);next=ctx.currentTime+.35;setTimeout(()=>{if(style===s)fade(vol*.9,.8)},330)}else{next=ctx.currentTime+.1;fade(vol*.9,1.5)}
+  if(!timer)timer=setInterval(tick,25);onChange();return true}
+ function setVol(v){vol=v;save();if(ctx&&STY[style])fade(vol*.9,.15);if(audio)audio.volume=vol}
+ function saved(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+ if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ctx)ctx.suspend();if(audio&&style==='eigene')audio.pause()}
+  else{if(ctx&&STY[style])ctx.resume();if(audio&&style==='eigene')audio.play().catch(()=>{})}});
+ return{set,setVol,saved,loadTracks,addFiles,removeTrack,next:()=>playTrack(ti+1),get style(){return style},get tracks(){return tracks},get current(){return tracks[ti]},get memOnly(){return memOnly},onChange:f=>{onChange=f}}})();
+async function initMusicUI(){const sv=Music.saved(),sel=$('#music'),vr=$('#mvol');
+ await Music.loadTracks();
+ const upd=()=>{const n=Music.tracks.length;sel.querySelector('[value=eigene]').textContent=`📁 Eigene Musik (${n})`;
+  sel.value=Music.style;$('#mnext').hidden=!(Music.style==='eigene'&&n>1);
+  $('#mnow').textContent=Music.style==='eigene'&&Music.current?'▶ '+Music.current.name:''};
+ Music.onChange(upd);
+ if(sv.vol!=null)vr.value=Math.round(sv.vol*100);Music.setVol(+vr.value/100);
+ let want=sv.style||'off';if(want==='eigene'&&!Music.tracks.length)want='off';sel.value=want;upd();sel.value=want;
+ sel.onchange=()=>{$('#mhint').hidden=true;if(sel.value==='eigene'&&!Music.tracks.length){$('#mfile').click();sel.value=Music.style;return}Music.set(sel.value)};
+ vr.oninput=()=>Music.setVol(+vr.value/100);
+ $('#madd').onclick=()=>$('#mfile').click();
+ $('#mfile').onchange=async e=>{const n0=Music.tracks.length;await Music.addFiles([...e.target.files]);e.target.value='';
+  if(Music.tracks.length>n0){Music.set('eigene');log(`🎵 ${Music.tracks.length-n0} eigene${Music.memOnly?' (nur für diese Sitzung)':''} Titel hinzugefügt`)}else log('🎵 Keine Audiodatei erkannt (mp3, m4a, wav, ogg …)');upd()};
+ $('#mnext').onclick=()=>Music.next();
+ $('#mlist').onclick=()=>showTracks(upd);
+ if(want!=='off'){$('#mhint').hidden=false;const go=()=>{document.removeEventListener('pointerdown',go,true);if(Music.style==='off'||Music.style===want){Music.set(want);$('#mhint').hidden=true}};
+  document.addEventListener('pointerdown',go,true)}}
+function showTracks(upd){const T=Music.tracks;
+ const html=`<h3>🎵 Eigene Musik</h3>${T.length?`<ol style="padding-left:20px">${T.map(t=>`<li style="margin:4px 0">${t.name.replace(/</g,'&lt;')} <button type="button" data-del="${t.id}" style="padding:2px 7px;font-size:12px">entfernen</button></li>`).join('')}</ol>`:'<p>Noch keine eigenen Titel.</p>'}
+  <p><small>Die Titel bleiben in diesem Browser gespeichert und laufen nacheinander in Dauerschleife.${Music.memOnly?' <b>Hinweis:</b> Dein Browser erlaubt hier kein dauerhaftes Speichern – die Titel gelten nur für diese Sitzung.':''}</small></p>`;
+ ask(html,[['Titel hinzufügen','add'],['Schließen',null]],()=>{document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await Music.removeTrack(+b.dataset.del||b.dataset.del);upd();$('#modal').hidden=true;showTracks(upd)})})
+  .then(r=>{if(r==='add')$('#mfile').click()})}
+
+// ---------- Zoom & Verschieben (Mausrad, Ziehen, zwei Finger, Knöpfe) ----------
+const Zoom=(()=>{const V={x:0,y:0,w:MW,h:MH};let svg,moved=false,last=0;const ptrs=new Map();let start=null;
+ const apply=()=>{const minW=380;V.w=Math.max(minW,Math.min(MW,V.w));V.h=V.w*MH/MW;
+  V.x=Math.max(-V.w*.15,Math.min(MW-V.w*.85,V.x));V.y=Math.max(-V.h*.15,Math.min(MH-V.h*.85,V.y));if(V.w>=MW){V.x=0;V.y=0}
+  svg.setAttribute('viewBox',`${V.x.toFixed(1)} ${V.y.toFixed(1)} ${V.w.toFixed(1)} ${V.h.toFixed(1)}`)};
+ const toSvg=(cx,cy)=>{const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())};
+ const zoomAt=(f,cx,cy)=>{const p=toSvg(cx,cy);const nw=Math.max(380,Math.min(MW,V.w/f)),k=nw/V.w;V.x=p.x-(p.x-V.x)*k;V.y=p.y-(p.y-V.y)*k;V.w=nw;apply()};
+ function init(){svg=$('#map');
+  svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+  svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=false;start={V:{...V},p:[...ptrs.values()].map(a=>a.slice())}});
+  svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const P=[...ptrs.values()];
+   if(P.length===1&&start&&start.p.length===1){const dx=P[0][0]-start.p[0][0],dy=P[0][1]-start.p[0][1];if(!moved&&Math.hypot(dx,dy)<7)return;
+    if(!moved){moved=true;try{svg.setPointerCapture(e.pointerId)}catch(x){}}svg.classList.add('drag');const R=svg.getBoundingClientRect(),sc=Math.max(V.w/R.width,V.h/R.height);
+    V.x=start.V.x-dx*sc;V.y=start.V.y-dy*sc;apply()}
+   else if(P.length===2&&start&&start.p.length===2){moved=true;const d0=Math.hypot(start.p[0][0]-start.p[1][0],start.p[0][1]-start.p[1][1])||1,d1=Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1]);
+    Object.assign(V,start.V);apply();zoomAt(d1/d0,(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2)}});
+  const up=e=>{ptrs.delete(e.pointerId);svg.classList.remove('drag');if(moved)last=Date.now();start=ptrs.size?{V:{...V},p:[...ptrs.values()].map(a=>a.slice())}:null};
+  svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+  const mid=()=>{const r=svg.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+  $('#zIn').onclick=()=>zoomAt(1.4,...mid());$('#zOut').onclick=()=>zoomAt(1/1.4,...mid());$('#zFit').onclick=()=>{V.w=MW;apply()}}
+ return{init,dragged:()=>moved||Date.now()-last<80}})();
+function loadExtra(){try{return JSON.parse(localStorage.getItem('risiko-extra'))||{}}catch(e){return{}}}
+function saveExtra(v){try{localStorage.setItem('risiko-extra',JSON.stringify(v))}catch(e){}}
+function loadKillRule(){try{return localStorage.getItem('risiko-cardsOnKill')==='1'}catch(e){return false}}
+function saveKillRule(v){try{localStorage.setItem('risiko-cardsOnKill',v?'1':'0')}catch(e){}}
+async function start(){
+ $('#map').addEventListener('click',e=>{if(Zoom.dragged())return;const el=e.target.closest('[data-t]');if(el)send({c:+el.dataset.t})});Zoom.init();
+ initMusicUI();$('#speed').onchange=e=>{SPEED=+e.target.value};SPEED=+$('#speed').value;$('#newBtn').onclick=()=>location.reload();
+ newGame(3,false);render();
+ const cfg=await ask(`<h2>🌍 Risiko</h2><p>Klassisches Risiko gegen den Computer.</p>
+  <p>Gegner: <select id="cB">${[2,3,4,5].map(n=>`<option value="${n}" ${n===3?'selected':''}>${n} Computer (${n+1} Spieler, je ${START[n+1]} Armeen)</option>`).join('')}</select></p>
+  <p>Ziel: <select id="cM"><option value="0">Weltherrschaft</option><option value="1">Geheime Missionen</option></select></p>
+  <p><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="cK" ${loadKillRule()?'checked':''} style="width:20px;height:20px;flex-shrink:0;margin-top:1px"><span><b>Karten bei Vernichtung übernehmen</b><br><small>Originalregel: Wer einen Spieler auslöscht, erhält dessen Risikokarten (ab 6 Karten muss sofort eingetauscht werden). Ausgeschaltet kommen die Karten auf den Ablagestapel.</small></span></label></p>
+  <details id="cX" style="border:1px solid #c9b98a;border-radius:8px;padding:6px 9px;margin:8px 0;background:#fbf7ea" ${loadExtra().on?'open':''}><summary style="cursor:pointer;font-weight:700">⚙️ Extra-Modus – eigene Regeln wählen</summary>
+   <label style="display:flex;gap:8px;align-items:flex-start;margin:7px 0;cursor:pointer"><input type="checkbox" id="xD" ${loadExtra().def3?'checked':''} style="width:20px;height:20px;flex-shrink:0"><span><b>Stärkere Verteidigung</b><br><small>Der Verteidiger würfelt mit bis zu <b>3</b> Würfeln (statt 2), sofern er mindestens 3 Armeen hat. Angriffe werden deutlich teurer.</small></span></label>
+   <label style="display:flex;gap:8px;align-items:flex-start;margin:7px 0;cursor:pointer"><input type="checkbox" id="xC" ${loadExtra().slowCards?'checked':''} style="width:20px;height:20px;flex-shrink:0"><span><b>Weniger Bonusarmeen</b><br><small>Kartensets bringen 4, 6, 8, 10 und danach nur noch +3 je Tausch (13, 16, 19 …) statt 12, 15, 20, 25 …</small></span></label></details>
+  <p><small><b>Hausregel:</b> In der Verschiebe-Phase darfst du beliebig viele Armeen beliebig oft entlang zusammenhängender eigener Gebiete verschieben (mind. 1 bleibt stehen).<br>Klicke Gebiete zum Setzen, Angreifen und Verschieben. Gültige Ziele leuchten gelb. Über deaktivierte Buttons erscheint die Begründung.</small></p>`,
+  [['Spiel starten',()=>({b:+$('#cB').value,m:$('#cM').value==='1',k:$('#cK').checked,d3:$('#xD').checked,sc:$('#xC').checked})]]);
+ saveKillRule(cfg.k);saveExtra({on:cfg.d3||cfg.sc,def3:cfg.d3,slowCards:cfg.sc});newGame(cfg.b,cfg.m,false,{cardsOnKill:cfg.k,def3:cfg.d3,slowCards:cfg.sc});$('#log').innerHTML='';
+ log(`Spiel gestartet – ${g.players.length} Spieler. Karten bei Vernichtung: ${g.rules.cardsOnKill?'gehen an den Eroberer':'werden abgelegt'}.${g.rules.def3?' ⚙️ Verteidiger mit bis zu 3 Würfeln.':''}${g.rules.slowCards?' ⚙️ Kartenwerte steigen langsamer (+3).':''} Setze deine Armeen!`);
+ g.players.filter(p=>p.bot).forEach(p=>log(`${nm(p)} spielt als <i>${p.pers.n}</i>`));render();runGame()}
+if(HAS_DOM)start();
+</script>
+</body></html>

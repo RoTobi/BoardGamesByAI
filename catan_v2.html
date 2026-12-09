@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Siedler von Catan – gegen den Computer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:radial-gradient(ellipse at 35% 40%,#1f4f7a,#0c2136 75%);color:#1e1e1e;min-height:100vh;min-height:100dvh}
+#app{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,420px);gap:10px;padding:8px;height:100vh;height:100dvh}
+#boardWrap{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+#board{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#side{min-height:0;overflow:auto;background:#f6f3ea;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pl{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;border:2px solid transparent;background:#fff}
+.pl.cur{border-color:#e9a400;background:#fff6d6}
+.dot{width:13px;height:13px;border-radius:50%;display:inline-block;flex-shrink:0;border:1px solid #0004}
+.pl .vp{margin-left:auto;font-weight:bold;font-size:16px}
+.pl small{color:#555}
+.badge{font-size:11px;background:#e9e2cf;border-radius:5px;padding:1px 4px}
+#status{background:#fff;border-radius:8px;padding:7px;font-weight:600;min-height:34px}
+#hand{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.card{background:#fff;border-radius:8px;text-align:center;padding:4px 2px;border-bottom:5px solid #999}
+.card .i{font-size:22px}.card .n{font-size:18px;font-weight:bold}.card .l{font-size:10px;color:#555}
+#devs{font-size:12px}
+#ctl{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+button{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid #6b5f45;background:#fff;cursor:pointer}
+button:hover:not(:disabled){background:#ffe9a8}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.pri{background:#2a7f62;color:#fff;border-color:#1c5a45}
+button.pri:hover:not(:disabled){background:#23694f}
+button:focus-visible{outline:3px solid #e9a400;outline-offset:1px}
+#costs{font-size:12px;background:#fff;border-radius:8px;padding:6px}
+#costs div{display:flex;justify-content:space-between}
+#log{font-size:12px;flex:1 0 150px;min-height:150px;overflow:auto;background:#fff;border-radius:8px;padding:6px}
+#log div{border-bottom:1px solid #eee;padding:2px 0}
+#dice{display:flex;gap:6px;align-items:center}
+.die{width:34px;height:34px;background:#fff;border:2px solid #333;border-radius:7px;font-size:22px;display:flex;align-items:center;justify-content:center;font-weight:bold}
+#modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:50}
+#modal[hidden]{display:none}
+#mbox{background:#fff;border-radius:12px;padding:16px;max-width:620px;width:94vw;max-height:92vh;overflow:auto}
+#mbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#merr{color:#b00020;font-weight:600;margin-top:6px}
+.ctrs{display:flex;flex-direction:column;gap:3px}
+.ctr{display:flex;align-items:center;gap:5px}
+.ctr span{width:105px}.ctr b{width:22px;text-align:center}.ctr button{padding:1px 9px}
+.tcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.tcols{grid-template-columns:1fr}}
+.ans{padding:4px 0;border-bottom:1px solid #eee}
+svg .hl{cursor:pointer}
+svg .hlv{animation:pulse 1s infinite alternate}
+@keyframes pulse{from{opacity:.55}to{opacity:1}}
+select{font:inherit;padding:3px}
+@media(max-width:900px){#app{grid-template-columns:1fr;height:auto}#boardWrap{height:min(92vw,78vh)}#side{overflow:visible}#log{height:200px;flex:none}}
+/* kleine Verbesserungen */
+#costs div{padding:2px 4px;border-radius:5px}
+#costs div.ok{background:#dff3e4;font-weight:600}
+#costs div.ok::after{content:"✓";margin-left:4px;color:#1f7a45}
+.die{width:38px;height:38px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:5px;font-size:0;box-shadow:0 2px 0 #999}
+.die i{width:7px;height:7px;border-radius:50%;background:#222;margin:auto;visibility:hidden}.die i.on{visibility:visible}
+.die.roll{animation:roll .45s ease}
+@keyframes roll{0%{transform:rotate(0) scale(.8)}60%{transform:rotate(220deg) scale(1.1)}100%{transform:rotate(360deg)}}
+.dsum{font-size:18px;font-weight:800;padding:0 4px}.dsum.seven{color:#c1121f}
+svg .prodGlow{animation:pg 1.1s ease-in-out 3 alternate}
+@keyframes pg{from{opacity:.15}to{opacity:.85}}
+.card.can{outline:2px solid #2a7f62}
+#musicBtn{padding:4px 8px}#musicBtn.mon{background:#e9a400;border-color:#a06d00}
+.mopts{display:flex;flex-direction:column;gap:6px}
+.mopt{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:6px 9px;min-height:50px}
+.mopt .mi{font-size:24px;width:30px;text-align:center;flex:none}
+.mopt small{display:block;font-weight:400;font-size:12px;color:#555}
+.mopt.msel{border:2px solid #e9a400;background:#fff6d6}
+.mtracks{padding-left:20px;margin:4px 0}.mtracks li{margin:3px 0}.mtracks li.now{font-weight:700}.mtracks button{padding:1px 7px;font-size:12px;margin-left:4px}
+#zoomBtns{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:5px;z-index:2}
+#zoomBtns button{width:40px;height:40px;padding:0;border-radius:50%;font-size:19px;font-weight:bold;background:#f6f3eae6}
+</style></head>
+<body>
+<div id="app">
+  <div id="boardWrap"><div id="zoomBtns"><button type="button" id="zIn" title="Hineinzoomen">+</button><button type="button" id="zOut" title="Herauszoomen">−</button><button type="button" id="zFit" title="Ganzes Brett">⤢</button></div><svg id="board" viewBox="-380 -335 760 670" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Spielbrett"></svg></div>
+  <div id="side">
+    <div class="row"><b style="font-size:17px">🏝️ Catan</b>
+      <span style="margin-left:auto">Tempo: <select id="speed"><option value="30">Turbo</option><option value="250" selected>Schnell</option><option value="700">Normal</option></select></span>
+      <button type="button" id="musicBtn" aria-label="Musik">🎵</button><button type="button" id="newBtn">Neues Spiel</button></div>
+    <div id="players"></div>
+    <div class="row"><div id="dice"></div><div id="bankInfo" style="margin-left:auto;font-size:12px"></div></div>
+    <div id="status" aria-live="polite"></div>
+    <div id="hand"></div>
+    <div id="devs"></div>
+    <div id="ctl"></div>
+    <input type="file" id="mfile" accept="audio/*" multiple hidden>
+<div id="costs">
+      <div data-c="road"><span>🛣️ Straße</span><span>🌲 🧱</span></div>
+      <div data-c="settlement"><span>🏠 Siedlung (1 SP)</span><span>🌲 🧱 🐑 🌾</span></div>
+      <div data-c="city"><span>🏙️ Stadt (2 SP)</span><span>🌾🌾 ⛰️⛰️⛰️</span></div>
+      <div data-c="dev"><span>🃏 Entwicklungskarte</span><span>🐑 🌾 ⛰️</span></div>
+    </div>
+    <div id="log"></div>
+  </div>
+</div>
+<div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true"><div id="mbody"></div><div id="mbtns"></div></div></div>
+<script>
+'use strict';
+const HAS_DOM=typeof document!=='undefined';
+// ====================== Konstanten ======================
+const RES=['wood','brick','sheep','wheat','ore'];
+const RN={wood:'Holz',brick:'Lehm',sheep:'Wolle',wheat:'Getreide',ore:'Erz',desert:'Wüste'};
+const RI={wood:'🌲',brick:'🧱',sheep:'🐑',wheat:'🌾',ore:'⛰️',desert:'🏜️'};
+const RC={wood:'#3d7a35',brick:'#c4652f',sheep:'#9fd26a',wheat:'#f0c53e',ore:'#8e95a0',desert:'#e6d3a0'};
+const COST={road:{wood:1,brick:1},settlement:{wood:1,brick:1,sheep:1,wheat:1},city:{wheat:2,ore:3},dev:{sheep:1,wheat:1,ore:1}};
+const PIPS={2:1,3:2,4:3,5:4,6:5,8:5,9:4,10:3,11:2,12:1};
+const DEVN={knight:'Ritter',road:'Straßenbau',yop:'Erfindung',mono:'Monopol',vp:'Siegpunkt'};
+const DEVD={knight:'Räuber versetzen und 1 Karte ziehen',road:'2 Straßen kostenlos bauen',yop:'2 beliebige Rohstoffe aus der Bank',mono:'Alle geben dir einen Rohstoff komplett',vp:'1 Siegpunkt (verdeckt)'};
+const COLORS=['#d62828','#1d4ed8','#f77f00','#f4f4f4'];
+const NAMES=['Du','Anna (PC)','Bernd (PC)','Clara (PC)'];
+const HS=60,SQ3=Math.sqrt(3);
+let SPEED=250,MAXTURN=Infinity;
+const num=x=>Number.isFinite(x)?x:0;
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sum=o=>RES.reduce((a,r)=>a+num(o&&o[r]),0);
+const emptyRes=()=>({wood:0,brick:0,sheep:0,wheat:0,ore:0});
+const sleep=ms=>ms>0?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
+const botWait=()=>sleep(SPEED);
+const argmax=(arr,f)=>{let b=null,bs=-Infinity;for(const x of arr){const s=f(x);if(s>bs){bs=s;b=x}}return b};
+const resTxt=o=>RES.filter(r=>num(o[r])>0).map(r=>`${o[r]}× ${RI[r]} ${RN[r]}`).join(', ')||'nichts';
+
+// ====================== Geometrie ======================
+const T=[],V=[],E=[];
+(function(){const vm=new Map(),em=new Map();
+ for(let r=-2;r<=2;r++)for(let q=Math.max(-2,-r-2);q<=Math.min(2,-r+2);q++)T.push({id:T.length,q,r,x:HS*SQ3*(q+r/2),y:HS*1.5*r,v:[],e:[],nb:[]});
+ T.forEach(t=>{const ids=[];
+  for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90),x=t.x+HS*Math.cos(a),y=t.y+HS*Math.sin(a),key=Math.round(x*10)+','+Math.round(y*10);
+   if(!vm.has(key)){vm.set(key,V.length);V.push({id:V.length,x,y,tiles:[],adj:[],edges:[]})}
+   const id=vm.get(key);V[id].tiles.push(t.id);ids.push(id)}
+  t.v=ids;
+  for(let k=0;k<6;k++){const a=ids[k],b=ids[(k+1)%6],key=Math.min(a,b)+'-'+Math.max(a,b);
+   if(!em.has(key)){em.set(key,E.length);E.push({id:E.length,a,b,tiles:[]});V[a].edges.push(E.length-1);V[b].edges.push(E.length-1);V[a].adj.push(b);V[b].adj.push(a)}
+   const eid=em.get(key);E[eid].tiles.push(t.id);t.e.push(eid)}});
+ E.forEach(e=>{if(e.tiles.length===2){T[e.tiles[0]].nb.push(e.tiles[1]);T[e.tiles[1]].nb.push(e.tiles[0])}});
+})();
+const emid=e=>[(V[E[e].a].x+V[E[e].b].x)/2,(V[E[e].a].y+V[E[e].b].y)/2];
+const COAST=E.filter(e=>e.tiles.length===1).map(e=>e.id).sort((a,b)=>{const m=e=>{const[x,y]=emid(e);return Math.atan2(y,x)};return m(a)-m(b)});
+const PORT_EDGES=(()=>{const out=[];let i=1;for(const gp of [3,3,4,3,3,4,3,3,4]){out.push(COAST[i%COAST.length]);i+=gp}return out})();
+
+// ====================== Spielbrett-Aufbau ======================
+const BEGIN_RES=['ore','sheep','wood','wheat','brick','sheep','brick','wheat','wood','desert','wood','ore','wood','ore','wheat','sheep','brick','wheat','sheep'];
+const BEGIN_NUM=[10,2,9,12,6,4,10,9,11,0,3,8,8,3,4,5,5,6,11];
+const BEGIN_PORTS=['3','sheep','3','3','brick','wood','3','wheat','ore'];
+function validNumbers(tiles){return tiles.every((t,i)=>!(t.num===6||t.num===8)||T[i].nb.every(j=>tiles[j].num!==6&&tiles[j].num!==8))}
+function makeBoard(beginner){
+ if(beginner)return{tiles:BEGIN_RES.map((res,i)=>({res,num:BEGIN_NUM[i]})),ports:BEGIN_PORTS.slice()};
+ for(;;){const res=shuffle([...Array(4).fill('wood'),...Array(4).fill('sheep'),...Array(4).fill('wheat'),...Array(3).fill('brick'),...Array(3).fill('ore'),'desert']);
+  const nums=shuffle([2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12]);let k=0;
+  const tiles=res.map(r=>({res:r,num:r==='desert'?0:nums[k++]}));
+  if(validNumbers(tiles))return{tiles,ports:shuffle(['3','3','3','3',...RES])}}}
+
+// ====================== Spielzustand ======================
+let g=null;
+function newGame(nBots,beginner,allBots=false){
+ const b=makeBoard(beginner),vPort=Array(V.length).fill(null);
+ PORT_EDGES.forEach((eid,i)=>{vPort[E[eid].a]=b.ports[i];vPort[E[eid].b]=b.ports[i]});
+ const deck=shuffle([...Array(14).fill('knight'),'road','road','yop','yop','mono','mono',...Array(5).fill('vp')]);
+ const players=[];
+ for(let i=0;i<=nBots;i++)players.push({id:i,name:NAMES[i],color:COLORS[i],bot:i>0||allBots,res:emptyRes(),dev:[],knights:0,pieces:{road:15,settlement:5,city:4}});
+ g={tiles:b.tiles,ports:b.ports,vPort,robber:b.tiles.findIndex(t=>t.res==='desert'),
+  vOwner:Array(V.length).fill(-1),vCity:Array(V.length).fill(false),eOwner:Array(E.length).fill(-1),
+  bank:{wood:19,brick:19,sheep:19,wheat:19,ore:19},deck,players,cur:0,turn:0,phase:'setup',
+  lr:-1,la:-1,lrLen:players.map(()=>0),devPlayed:false,winner:-1,dice:[0,0],tradeTries:0,askedHuman:false};
+ return g}
+const cnt=p=>sum(p.res);
+const nm=p=>`<b style="color:${p.color==='#f4f4f4'?'#777':p.color}">${p.name}</b>`;
+const settleCount=pid=>g.vOwner.reduce((a,o,i)=>a+(o===pid&&!g.vCity[i]?1:0),0);
+const cityCount=pid=>g.vOwner.reduce((a,o,i)=>a+(o===pid&&g.vCity[i]?1:0),0);
+const publicVP=pid=>settleCount(pid)+2*cityCount(pid)+(g.lr===pid?2:0)+(g.la===pid?2:0);
+const totalVP=pid=>publicVP(pid)+g.players[pid].dev.filter(d=>d.t==='vp').length;
+
+// ====================== Regeln ======================
+const distOK=v=>g.vOwner[v]<0&&V[v].adj.every(u=>g.vOwner[u]<0);
+function canRoad(pid,e,setupV=-1){if(g.eOwner[e]>=0)return false;const ed=E[e];
+ if(setupV>=0)return ed.a===setupV||ed.b===setupV;
+ return [ed.a,ed.b].some(v=>g.vOwner[v]===pid||(g.vOwner[v]<0&&V[v].edges.some(x=>x!==e&&g.eOwner[x]===pid)))}
+const canSettle=(pid,v,setup)=>distOK(v)&&(setup||V[v].edges.some(e=>g.eOwner[e]===pid));
+const canCity=(pid,v)=>g.vOwner[v]===pid&&!g.vCity[v];
+const roadSpots=(pid,sv=-1)=>E.map(e=>e.id).filter(e=>canRoad(pid,e,sv));
+const settleSpots=(pid,setup=false)=>V.map(v=>v.id).filter(v=>canSettle(pid,v,setup));
+const citySpots=pid=>V.map(v=>v.id).filter(v=>canCity(pid,v));
+const hasCost=(p,c)=>RES.every(r=>p.res[r]>=num(c[r]));
+const missing=(p,c)=>RES.reduce((a,r)=>a+Math.max(0,num(c[r])-p.res[r]),0);
+function payBank(p,c){RES.forEach(r=>{const n=num(c[r]);p.res[r]-=n;g.bank[r]+=n})}
+function fromBank(p,r,n=1){const k=Math.min(n,g.bank[r]);g.bank[r]-=k;p.res[r]+=k;return k}
+function portsOf(pid){const s=new Set();V.forEach((v,i)=>{if(g.vOwner[i]===pid&&g.vPort[i])s.add(g.vPort[i])});return s}
+function rate(pid,r){const s=portsOf(pid);return s.has(r)?2:s.has('3')?3:4}
+
+function longestRoad(pid){let best=0;const used=new Set();
+ const blocked=v=>g.vOwner[v]>=0&&g.vOwner[v]!==pid;
+ function dfs(v){let m=0;for(const e of V[v].edges){if(g.eOwner[e]!==pid||used.has(e))continue;
+   const u=E[e].a===v?E[e].b:E[e].a;used.add(e);const l=1+(blocked(u)?0:dfs(u));used.delete(e);if(l>m)m=l}return m}
+ for(let v=0;v<V.length;v++)if(V[v].edges.some(e=>g.eOwner[e]===pid))best=Math.max(best,dfs(v));
+ return best}
+function updateLongest(){
+ const L=g.players.map(p=>longestRoad(p.id));g.lrLen=L;const h=g.lr,max=Math.max(...L);
+ if(h>=0&&L[h]>=5&&L[h]===max)return;
+ const old=h;
+ if(max<5)g.lr=-1;
+ else{const tops=L.map((l,i)=>l===max?i:-1).filter(i=>i>=0);
+  if(tops.length===1)g.lr=tops[0];else if(h>=0&&!tops.includes(h))g.lr=-1;}
+ if(old!==g.lr){if(g.lr>=0)log(`🛣️ ${nm(g.players[g.lr])} hat jetzt die <b>Längste Handelsstraße</b> (${L[g.lr]})`);else log('🛣️ Die Längste Handelsstraße wird beiseitegelegt')}}
+function updateArmy(p){if(p.knights>=3&&g.la!==p.id&&(g.la<0||p.knights>g.players[g.la].knights)){g.la=p.id;log(`⚔️ ${nm(p)} hat jetzt die <b>Größte Rittermacht</b> (${p.knights})`)}}
+
+function doRoad(p,e,free){if(!free)payBank(p,COST.road);g.eOwner[e]=p.id;p.pieces.road--;updateLongest()}
+function doSettle(p,v,free){if(!free)payBank(p,COST.settlement);g.vOwner[v]=p.id;p.pieces.settlement--;updateLongest()}
+function doCity(p,v){payBank(p,COST.city);g.vCity[v]=true;p.pieces.city--;p.pieces.settlement++}
+function doBuyDev(p){payBank(p,COST.dev);const t=g.deck.pop();p.dev.push({t,turn:g.turn});return t}
+const playableDev=p=>p.dev.filter(d=>d.t!=='vp'&&d.turn<g.turn);
+function checkWin(p){if(g.winner<0&&g.cur===p.id&&g.phase!=='setup'&&totalVP(p.id)>=10){g.winner=p.id;log(`🏆 ${nm(p)} erreicht ${totalVP(p.id)} Siegpunkte und gewinnt!`)}return g.winner>=0}
+
+function produce(n){
+ for(const r of RES){const dem=g.players.map(()=>0);
+  g.tiles.forEach((t,ti)=>{if(t.num!==n||ti===g.robber||t.res!==r)return;T[ti].v.forEach(v=>{const o=g.vOwner[v];if(o>=0)dem[o]+=g.vCity[v]?2:1})});
+  const tot=dem.reduce((a,b)=>a+b,0);if(!tot)continue;const who=dem.filter(x=>x>0).length;
+  if(tot<=g.bank[r])dem.forEach((d,i)=>{if(d)fromBank(g.players[i],r,d)});
+  else if(who===1){const i=dem.findIndex(x=>x>0);const k=fromBank(g.players[i],r,dem[i]);log(`Bank knapp: ${nm(g.players[i])} erhält nur ${k}× ${RN[r]}`)}
+  else log(`Bank hat nicht genug ${RN[r]} – niemand erhält ${RN[r]}`)}}
+function transfer(a,b,aGives,bGives){RES.forEach(r=>{const x=num(aGives[r]),y=num(bGives[r]);a.res[r]+=y-x;b.res[r]+=x-y})}
+
+// ====================== Bewertung (Bots) ======================
+function prod(pid){const P=emptyRes();
+ for(let i=0;i<V.length;i++){if(g.vOwner[i]!==pid)continue;const m=g.vCity[i]?2:1;
+  for(const ti of V[i].tiles){const t=g.tiles[ti];if(t.res!=='desert'&&ti!==g.robber)P[t.res]+=num(PIPS[t.num])*m}}return P}
+function spotScore(pid,v,P=prod(pid)){let s=0;const seen=new Set();
+ for(const ti of V[v].tiles){const t=g.tiles[ti];if(t.res==='desert')continue;const pp=num(PIPS[t.num]);
+  s+=pp*(P[t.res]<4?1.3:1);if(!seen.has(t.res)){seen.add(t.res);if(P[t.res]===0)s+=1.5}}
+ const pt=g.vPort[v];
+ if(pt==='3')s+=1.2;else if(pt){const local=V[v].tiles.reduce((a,ti)=>a+(g.tiles[ti].res===pt?num(PIPS[g.tiles[ti].num]):0),0);s+=Math.min(3.5,(P[pt]+local)/3)}
+ return s}
+function bestRoad(p,spots=roadSpots(p.id)){let best=null,bs=0;const P=prod(p.id);
+ for(const e of spots){let s=0;
+  for(const x of [E[e].a,E[e].b]){
+   const fresh=g.vOwner[x]<0&&!V[x].edges.some(f=>f!==e&&g.eOwner[f]===p.id);if(!fresh)continue;
+   if(distOK(x))s=Math.max(s,spotScore(p.id,x,P));
+   for(const y of V[x].adj){if(y!==E[e].a&&y!==E[e].b&&distOK(y))s=Math.max(s,spotScore(p.id,y,P)*0.6)}}
+  s+=Math.random()*0.05;if(s>bs){bs=s;best=e}}
+ return best===null||bs<0.5?null:{e:best,score:bs}}
+function lrGain(p,e){const before=g.lrLen[p.id]||0;g.eOwner[e]=p.id;const l=longestRoad(p.id);g.eOwner[e]=-1;return l-before}
+function goalOf(p){const opts=[];const sp=settleSpots(p.id).length;
+ if(p.pieces.city>0&&settleCount(p.id)>0)opts.push(['city',2.3]);
+ if(p.pieces.settlement>0&&sp)opts.push(['settlement',2.5]);
+ if(p.pieces.road>0&&p.pieces.settlement>0&&!sp&&bestRoad(p))opts.push(['road',1.6]);
+ if(g.deck.length)opts.push(['dev',1.0]);
+ let best='none',bs=-1;for(const[t,w]of opts){const s=w/(1+missing(p,COST[t]));if(s>bs){bs=s;best=t}}
+ return best}
+const ctxOf=p=>({goal:goalOf(p),P:prod(p.id),ports:portsOf(p.id)});
+const resBase=(r,ctx)=>1+0.9*Math.max(0,1-ctx.P[r]/8)+(ctx.ports.has(r)?0.3:0);
+function handUtil(res,ctx){const c=COST[ctx.goal]||{};let u=0;
+ for(const r of RES){const b=resBase(r,ctx),need=num(c[r]),n=num(res[r]);
+  for(let k=0;k<n;k++)u+=k<need?b*1.5:b*Math.pow(0.82,k-need+1)}
+ if(ctx.goal!=='none'&&RES.every(r=>num(res[r])>=num(c[r])))u+=2;
+ return u}
+function tradeGain(p,give,get,ctx=ctxOf(p)){const after={...p.res};
+ RES.forEach(r=>{after[r]+=num(get[r])-num(give[r])});if(RES.some(r=>after[r]<0))return -1e9;
+ return handUtil(after,ctx)-handUtil(p.res,ctx)}
+// Bot b gibt `give`, erhält `get` von Spieler q
+function botAccepts(b,q,give,get){
+ if(publicVP(q.id)>=8)return{ok:false,why:'handelt nicht mit Spielern ab 8 Siegpunkten'};
+ if(!sum(give)||!sum(get))return{ok:false,why:'kein Geschenk-Handel'};
+ if(RES.some(r=>b.res[r]<num(give[r])))return{ok:false,why:'kann das nicht liefern'};
+ if(RES.some(r=>q.res[r]<num(get[r])))return{ok:false,why:'du hast die Karten nicht'};
+ const mine=tradeGain(b,give,get),theirs=tradeGain(q,get,give);
+ if(mine<0.3)return{ok:false,why:'lohnt sich für mich nicht',mine,theirs};
+ if(theirs>mine*1.6+0.6)return{ok:false,why:'du profitierst deutlich stärker',mine,theirs};
+ return{ok:true,mine,theirs}}
+function tradeHint(b,q,give,get){
+ if(publicVP(q.id)>=8)return'';
+ for(const r of RES){if(q.res[r]>num(get[r])&&num(give[r])===0){const g2={...get,[r]:num(get[r])+1};if(botAccepts(b,q,give,g2).ok)return`Würde annehmen, wenn du zusätzlich 1× ${RN[r]} gibst.`}}
+ for(const r of RES){if(num(give[r])>0){const g2={...give,[r]:give[r]-1};if(sum(g2)&&botAccepts(b,q,g2,get).ok)return`Würde annehmen, wenn du 1× ${RN[r]} weniger verlangst.`}}
+ return''}
+
+// ====================== Ablauf ======================
+async function runGame(){
+ const n=g.players.length,order=[...Array(n).keys(),...[...Array(n).keys()].reverse()];
+ for(let k=0;k<order.length;k++){g.cur=order[k];render();await setupPlace(g.players[g.cur],k>=n)}
+ g.phase='play';g.cur=0;g.turn=1;log('— Die Gründungsphase ist beendet. Los geht’s! —');
+ while(g.winner<0&&g.turn<=MAXTURN){render();await playTurn(g.players[g.cur]);if(g.winner>=0)break;g.cur=(g.cur+1)%n;g.turn++}
+ g.phase='over';render();
+ if(HAS_DOM&&g.winner>=0){const w=g.players[g.winner];
+  if(await ask(`<h2>${w.bot?'💻 '+w.name+' gewinnt.':'🏆 Du hast gewonnen!'}</h2><p>`+g.players.map(p=>`${p.name}: ${totalVP(p.id)} SP`).join(' · ')+'</p>',[['Neues Spiel',true],['Brett ansehen',false]]))location.reload()}}
+async function setupPlace(p,second){
+ const sp=settleSpots(p.id,true);let v;
+ if(p.bot){await botWait();const P=prod(p.id);v=argmax(sp,x=>spotScore(p.id,x,P)+Math.random()*0.3)}
+ else v=await pick('vertex',sp,false,`Setze deine ${second?'zweite':'erste'} Siedlung`);
+ doSettle(p,v,true);log(`${nm(p)} gründet eine Siedlung`);
+ if(second){const got=emptyRes();V[v].tiles.forEach(ti=>{const r=g.tiles[ti].res;if(r!=='desert')got[r]+=fromBank(p,r,1)});log(`${nm(p)} erhält Startrohstoffe: ${resTxt(got)}`)}
+ render();const rs=roadSpots(p.id,v);let e;
+ if(p.bot){await botWait();e=(bestRoad(p,rs)||{e:rs[0]}).e}
+ else e=await pick('edge',rs,false,'Setze die Straße an diese Siedlung');
+ doRoad(p,e,true);render()}
+async function doRoll(p){const a=1+rnd(6),b=1+rnd(6),n=a+b;g.dice=[a,b];g.rolled=true;g.rollFx=true;g.diceAnim=true;g.prodTiles=n===7?[]:g.tiles.map((t,i)=>i).filter(i=>g.tiles[i].num===n&&i!==g.robber);
+ log(`🎲 ${nm(p)} würfelt ${a} + ${b} = <b>${n}</b>`);
+ if(n===7){await sevenDiscards();await moveRobber(p)}else produce(n);render()}
+async function sevenDiscards(){for(const q of g.players){const n=cnt(q);if(n<=7)continue;const k=Math.floor(n/2);
+ if(q.bot)botDiscard(q,k);else await humanDiscard(q,k);log(`${nm(q)} wirft ${k} Karten ab`)}}
+function botDiscard(q,k){const ctx=ctxOf(q);
+ for(let i=0;i<k;i++){const base=handUtil(q.res,ctx);
+  const r=argmax(RES.filter(x=>q.res[x]>0),x=>-(base-handUtil({...q.res,[x]:q.res[x]-1},ctx)));
+  if(!r)break;q.res[r]--;g.bank[r]++}}
+async function moveRobber(p){const valid=g.tiles.map((_,i)=>i).filter(i=>i!==g.robber);let ti;
+ if(p.bot){await botWait();ti=botRobberTile(p)}else ti=await pick('tile',valid,false,'Versetze den Räuber auf ein anderes Feld');
+ g.robber=ti;const t=g.tiles[ti];log(`🦹 ${nm(p)} versetzt den Räuber auf ${RN[t.res]}${t.num?' ('+t.num+')':''}`);render();
+ const vict=[...new Set(T[ti].v.map(v=>g.vOwner[v]).filter(o=>o>=0&&o!==p.id&&cnt(g.players[o])>0))];
+ if(!vict.length)return;let vid;
+ if(vict.length===1)vid=vict[0];
+ else if(p.bot)vid=argmax(vict,o=>publicVP(o)*10+cnt(g.players[o]));
+ else vid=await ask('<h3>Von wem ziehst du eine Karte?</h3>',vict.map(o=>[`${g.players[o].name} (${cnt(g.players[o])} Karten)`,o]));
+ steal(p,g.players[vid])}
+function steal(p,q){const pool=[];RES.forEach(r=>{for(let k=0;k<q.res[r];k++)pool.push(r)});if(!pool.length)return;
+ const r=pool[rnd(pool.length)];q.res[r]--;p.res[r]++;
+ log(`${nm(p)} zieht eine Karte von ${nm(q)}${(!p.bot||!q.bot)?` (${RI[r]} ${RN[r]})`:''}`)}
+function botRobberTile(p){
+ return argmax(g.tiles.map((_,i)=>i).filter(i=>i!==g.robber),ti=>{const t=g.tiles[ti];let s=0;
+  for(const v of T[ti].v){const o=g.vOwner[v];if(o<0)continue;const w=(g.vCity[v]?2:1)*num(PIPS[t.num]);
+   if(o===p.id)s-=w*3+5;else s+=w*(1+publicVP(o)/3)+(cnt(g.players[o])?0.7:0)}
+  return s+Math.random()*0.1})}
+
+async function playDev(p,t){const i=p.dev.findIndex(d=>d.t===t&&d.turn<g.turn);if(i<0)return;
+ p.dev.splice(i,1);g.devPlayed=true;log(`✨ ${nm(p)} spielt <b>${DEVN[t]}</b>`);
+ if(t==='knight'){p.knights++;updateArmy(p);await moveRobber(p)}
+ else if(t==='road'){for(let k=0;k<2;k++){if(p.pieces.road<1)break;const sp=roadSpots(p.id);if(!sp.length)break;let e;
+   if(p.bot){await botWait();e=(bestRoad(p,sp)||{e:argmax(sp,x=>lrGain(p,x))}).e}else e=await pick('edge',sp,false,`Kostenlose Straße ${k+1} von 2`);
+   doRoad(p,e,true);render()}}
+ else if(t==='yop'){let picks;
+  if(p.bot){const c=COST[goalOf(p)]||{};picks=[];const tmp={...p.res};
+   for(let k=0;k<2;k++){const r=argmax(RES.filter(x=>g.bank[x]>0),x=>(num(c[x])>tmp[x]?10:0)+resBase(x,ctxOf(p)));if(r){picks.push(r);tmp[r]++}}}
+  else picks=await humanYop();
+  const got=emptyRes();picks.forEach(r=>{got[r]+=fromBank(p,r,1)});log(`${nm(p)} nimmt ${resTxt(got)}`)}
+ else if(t==='mono'){let r;
+  if(p.bot){const ctx=ctxOf(p);r=argmax(RES,x=>g.players.reduce((a,q)=>a+(q!==p?q.res[x]:0),0)*resBase(x,ctx))}
+  else r=await ask('<h3>Monopol: Welchen Rohstoff forderst du?</h3>',RES.map(x=>[`${RI[x]} ${RN[x]}`,x]));
+  let tot=0;g.players.forEach(q=>{if(q!==p){tot+=q.res[r];q.res[r]=0}});p.res[r]+=tot;log(`${nm(p)} erhält durch Monopol ${tot}× ${RN[r]}`)}
+ render();checkWin(p)}
+
+// ---------------- Bot-Zug ----------------
+async function botTurn(p){g.tradeTries=0;g.askedHuman=false;await botWait();
+ const robOnMe=T[g.robber].v.some(v=>g.vOwner[v]===p.id)&&g.tiles[g.robber].res!=='desert';
+ if(!g.devPlayed&&robOnMe&&p.dev.some(d=>d.t==='knight'&&d.turn<g.turn)){await playDev(p,'knight');if(g.winner>=0)return}
+ await doRoll(p);await botWait();
+ for(let it=0;it<30;it++){if(checkWin(p))return;const acted=await botStep(p);render();if(!acted)break;await botWait()}
+ checkWin(p)}
+async function botStep(p){const ctx=ctxOf(p);
+ const can=t=>!g.devPlayed&&p.dev.some(d=>d.t===t&&d.turn<g.turn);
+ if(can('knight')){const army=p.knights+1>=3&&g.la!==p.id&&(g.la<0||p.knights+1>g.players[g.la].knights);
+  const robOnMe=T[g.robber].v.some(v=>g.vOwner[v]===p.id)&&g.tiles[g.robber].res!=='desert';
+  if(army||robOnMe||Math.random()<0.25){await playDev(p,'knight');return true}}
+ if(can('mono')){const best=Math.max(...RES.map(x=>g.players.reduce((a,q)=>a+(q!==p?q.res[x]:0),0)));if(best>=4){await playDev(p,'mono');return true}}
+ if(can('yop')){const m=missing(p,COST[ctx.goal]||{});if(m>=1&&m<=2){await playDev(p,'yop');return true}}
+ if(can('road')&&p.pieces.road>=2&&bestRoad(p)){await playDev(p,'road');return true}
+ if(p.pieces.city>0&&hasCost(p,COST.city)){const cs=citySpots(p.id);
+  if(cs.length){const v=argmax(cs,x=>V[x].tiles.reduce((a,ti)=>a+(ti===g.robber?0:num(PIPS[g.tiles[ti].num])),0));doCity(p,v);log(`🏙️ ${nm(p)} baut eine Stadt`);return true}}
+ if(p.pieces.settlement>0&&hasCost(p,COST.settlement)){const sp=settleSpots(p.id);
+  if(sp.length){const v=argmax(sp,x=>spotScore(p.id,x,ctx.P));doSettle(p,v);log(`🏠 ${nm(p)} baut eine Siedlung`);return true}}
+ if(p.pieces.road>0&&hasCost(p,COST.road)){const br=bestRoad(p);const sp=roadSpots(p.id);
+  if(br&&(ctx.goal==='road'||!settleSpots(p.id).length)){doRoad(p,br.e);log(`🛣️ ${nm(p)} baut eine Straße`);return true}
+  if(sp.length&&ctx.goal!=='city'&&g.lr!==p.id&&(g.lrLen[p.id]||0)>=3){const e=argmax(sp,x=>lrGain(p,x));
+   const mx=Math.max(...g.lrLen.filter((_,i)=>i!==p.id));
+   if(lrGain(p,e)>0&&(g.lrLen[p.id]+1>mx)&&g.lrLen[p.id]+1>=5){doRoad(p,e);log(`🛣️ ${nm(p)} baut eine Straße`);return true}}}
+ if(g.deck.length&&hasCost(p,COST.dev)&&(ctx.goal==='dev'||cnt(p)>7||(ctx.goal==='none'))){const t=doBuyDev(p);log(`🃏 ${nm(p)} kauft eine Entwicklungskarte`);void t;return true}
+ if(await botTryTrades(p,ctx))return true;
+ if(botBankTrade(p,ctx))return true;
+ return false}
+async function botTryTrades(p,ctx){if(g.tradeTries>=2||ctx.goal==='none')return false;
+ const c=COST[ctx.goal],need=RES.filter(r=>p.res[r]<num(c[r]));
+ if(!need.length||missing(p,c)>2)return false;
+ const spare=RES.filter(r=>p.res[r]>num(c[r])).sort((a,b)=>(p.res[b]-num(c[b]))-(p.res[a]-num(c[a])));
+ if(!spare.length)return false;g.tradeTries++;
+ const want=need[rnd(need.length)];
+ for(const gv of spare.slice(0,2)){const give={[gv]:1},get={[want]:1};
+  if(tradeGain(p,give,get,ctx)<0.3)continue;
+  for(const q of shuffle(g.players.filter(x=>x!==p))){
+   if(publicVP(q.id)>=8||q.res[want]<1)continue;let ok;
+   if(q.bot)ok=botAccepts(q,p,get,give).ok;
+   else{if(g.askedHuman)continue;g.askedHuman=true;
+    ok=await ask(`<h3>🤝 Handelsangebot von ${p.name}</h3><p>${p.name} gibt dir <b>1× ${RI[gv]} ${RN[gv]}</b><br>und möchte dafür <b>1× ${RI[want]} ${RN[want]}</b>.</p>`,[['Annehmen',true],['Ablehnen',false]])}
+   if(ok){transfer(p,q,give,get);log(`🤝 ${nm(p)} tauscht 1× ${RN[gv]} gegen 1× ${RN[want]} mit ${nm(q)}`);return true}
+   else if(!q.bot)log(`Du lehnst das Angebot von ${nm(p)} ab`)}}
+ return false}
+function botBankTrade(p,ctx){if(ctx.goal==='none')return false;const c=COST[ctx.goal];
+ if(missing(p,c)>2&&cnt(p)<=7)return false;
+ for(const want of RES){if(p.res[want]>=num(c[want])||g.bank[want]<1)continue;
+  const r=argmax(RES.filter(x=>x!==want&&p.res[x]-num(c[x])>=rate(p.id,x)),x=>p.res[x]-num(c[x])-rate(p.id,x)*0.5);
+  if(r){const k=rate(p.id,r);p.res[r]-=k;g.bank[r]+=k;fromBank(p,want,1);log(`🏦 ${nm(p)} tauscht ${k}× ${RN[r]} gegen 1× ${RN[want]} (${k}:1)`);return true}}
+ return false}
+
+// ---------------- Menschlicher Zug ----------------
+async function playTurn(p){g.devPlayed=false;g.rolled=false;
+ if(p.bot){g.phase='bot';await botTurn(p);return}
+ g.phase='preroll';
+ for(;;){const a=await waitAction(['roll','dev']);if(a==='roll')break;await humanPlayDev(p);if(g.winner>=0)return}
+ await doRoll(p);g.phase='main';
+ for(;;){if(checkWin(p))return;
+  const a=await waitAction(['road','settlement','city','buy','dev','trade','end']);
+  if(a==='end')break;
+  if(a==='road'){const e=await pick('edge',roadSpots(p.id),true,'Wähle den Platz für die Straße');if(e!=null){doRoad(p,e);log(`🛣️ ${nm(p)} baut eine Straße`)}}
+  else if(a==='settlement'){const v=await pick('vertex',settleSpots(p.id),true,'Wähle den Platz für die Siedlung');if(v!=null){doSettle(p,v);log(`🏠 ${nm(p)} baut eine Siedlung`)}}
+  else if(a==='city'){const v=await pick('vertex',citySpots(p.id),true,'Wähle die Siedlung, die zur Stadt wird');if(v!=null){doCity(p,v);log(`🏙️ ${nm(p)} baut eine Stadt`)}}
+  else if(a==='buy'){const t=doBuyDev(p);log(`🃏 Du kaufst eine Entwicklungskarte: <b>${DEVN[t]}</b>`)}
+  else if(a==='dev')await humanPlayDev(p);
+  else if(a==='trade')await humanTrade(p);
+  render()}}
+function reason(p,a){
+ if(a==='road'){if(p.pieces.road<1)return'Keine Straßen mehr im Vorrat';if(!hasCost(p,COST.road))return'Benötigt 1 Holz + 1 Lehm';if(!roadSpots(p.id).length)return'Kein gültiger Bauplatz';return''}
+ if(a==='settlement'){if(p.pieces.settlement<1)return'Keine Siedlungen mehr im Vorrat';if(!hasCost(p,COST.settlement))return'Benötigt Holz, Lehm, Wolle, Getreide';if(!settleSpots(p.id).length)return'Kein gültiger Bauplatz (Abstandsregel / eigene Straße nötig)';return''}
+ if(a==='city'){if(p.pieces.city<1)return'Keine Städte mehr im Vorrat';if(!hasCost(p,COST.city))return'Benötigt 2 Getreide + 3 Erz';if(!citySpots(p.id).length)return'Keine eigene Siedlung zum Ausbauen';return''}
+ if(a==='buy'){if(!g.deck.length)return'Kartenstapel ist leer';if(!hasCost(p,COST.dev))return'Benötigt Wolle, Getreide, Erz';return''}
+ if(a==='dev'){if(g.devPlayed)return'Pro Zug nur eine Entwicklungskarte';if(!humanDevOptions(p).length)return p.dev.some(d=>d.t!=='vp')?'Neu gekaufte Karten erst ab dem nächsten Zug':'Keine spielbare Entwicklungskarte';return''}
+ return''}
+function humanDevOptions(p){const types=[...new Set(playableDev(p).map(d=>d.t))];
+ return types.filter(t=>t!=='road'||(p.pieces.road>0&&roadSpots(p.id).length))}
+async function humanPlayDev(p){const opts=humanDevOptions(p);if(!opts.length||g.devPlayed)return;
+ const t=await ask('<h3>Entwicklungskarte spielen</h3>'+opts.map(t=>`<p><b>${DEVN[t]}</b>: ${DEVD[t]}</p>`).join(''),[...opts.map(t=>[DEVN[t],t]),['Abbrechen',null]]);
+ if(t)await playDev(p,t)}
+function humanDiscard(q,k){
+ return ask(`<h3>🦹 Räuber! Du hast ${cnt(q)} Karten.</h3><p>Wirf genau <b>${k}</b> Karten ab.</p>${ctrHTML('dc',q.res,k)}`,
+  [['Abwerfen',()=>readCtr('dc'),()=>sum(readCtr('dc'))!==k?`Wähle genau ${k} Karten.`:'']]).then(d=>{RES.forEach(r=>{q.res[r]-=d[r];g.bank[r]+=d[r]})})}
+function humanYop(){const avail=Math.min(2,sum(g.bank));
+ return ask(`<h3>Erfindung</h3><p>Wähle ${avail} Rohstoffe aus der Bank.</p>${ctrHTML('yp',g.bank,2)}`,
+  [['Nehmen',()=>{const o=readCtr('yp'),l=[];RES.forEach(r=>{for(let k=0;k<o[r];k++)l.push(r)});return l},()=>sum(readCtr('yp'))!==avail?`Wähle genau ${avail}.`:'']])}
+function humanTrade(p){return new Promise(done=>{
+ const draw=msg=>{const bots=g.players.filter(q=>q.bot);
+  openModal(`<h3>🤝 Handeln</h3>
+   <h4 style="margin:6px 0">Bank / Hafen</h4>
+   <div class="row">Gib <select id="bg">${RES.map(r=>`<option value="${r}">${rate(p.id,r)}× ${RI[r]} ${RN[r]} (hast ${p.res[r]})</option>`).join('')}</select>
+   → 1× <select id="bw">${RES.map(r=>`<option value="${r}">${RI[r]} ${RN[r]}</option>`).join('')}</select>
+   <button type="button" id="bbtn">Tauschen</button></div>
+   <h4 style="margin:12px 0 6px">Mitspieler</h4>
+   <div class="tcols"><div><b>Du gibst</b>${ctrHTML('tg',p.res)}</div><div><b>Du möchtest</b>${ctrHTML('tw',{wood:9,brick:9,sheep:9,wheat:9,ore:9})}</div></div>
+   <p><button type="button" class="pri" id="tsend">Angebot an alle senden</button></p><div id="tres">${msg||''}</div>
+   <small>Mitspieler: ${bots.map(b=>`${b.name} ${cnt(b)} Karten`).join(' · ')}</small>`,[['Schließen',()=>{closeModal();done()}]]);
+  $('#bbtn').onclick=()=>{const r=$('#bg').value,w=$('#bw').value,k=rate(p.id,r);
+   if(r===w)return draw('<b>Wähle zwei verschiedene Rohstoffe.</b>');
+   if(p.res[r]<k)return draw(`<b>Du brauchst ${k}× ${RN[r]}.</b>`);
+   if(g.bank[w]<1)return draw(`<b>Die Bank hat kein ${RN[w]} mehr.</b>`);
+   p.res[r]-=k;g.bank[r]+=k;fromBank(p,w,1);log(`🏦 Du tauschst ${k}× ${RN[r]} gegen 1× ${RN[w]}`);render();draw(`✅ Getauscht: ${k}× ${RN[r]} → 1× ${RN[w]}`)};
+  $('#tsend').onclick=()=>{const give=readCtr('tg'),want=readCtr('tw');
+   if(!sum(give)||!sum(want)){$('#tres').innerHTML='<b>Wähle auf beiden Seiten mindestens eine Karte.</b>';return}
+   if(RES.some(r=>give[r]&&want[r])){$('#tres').innerHTML='<b>Denselben Rohstoff nicht auf beiden Seiten.</b>';return}
+   let h=`<p>Angebot: ${resTxt(give)} ⇄ ${resTxt(want)}</p>`;const acc=[];
+   for(const b of g.players.filter(q=>q.bot)){const res=botAccepts(b,p,want,give);
+    if(res.ok){acc.push(b);h+=`<div class="ans">✅ ${nm(b)}: einverstanden <button type="button" data-acc="${b.id}">Mit ${b.name} handeln</button></div>`}
+    else{const hint=res.why.startsWith('kann')||res.why.startsWith('handelt')?'':tradeHint(b,p,want,give);h+=`<div class="ans">❌ ${nm(b)}: ${res.why}. ${hint}</div>`}}
+   $('#tres').innerHTML=h;
+   $('#tres').querySelectorAll('[data-acc]').forEach(btn=>btn.onclick=()=>{const b=g.players[+btn.dataset.acc];
+    if(!botAccepts(b,p,want,give).ok)return draw('Angebot nicht mehr gültig.');
+    transfer(p,b,give,want);log(`🤝 Du tauschst ${resTxt(give)} gegen ${resTxt(want)} mit ${nm(b)}`);render();draw(`✅ Handel mit ${b.name} abgeschlossen.`)})};
+ };draw('')})}
+
+// ====================== UI-Helfer ======================
+const $=s=>document.querySelector(s);
+let waiter=null,picking=null;const CTR={};
+function waitAction(list){return new Promise(r=>{waiter={list,r};render()})}
+function act(a){if(!waiter||!waiter.list.includes(a))return;const p=g.players[g.cur];if(reason(p,a))return;const w=waiter;waiter=null;w.r(a)}
+function pick(kind,list,cancel,msg){return new Promise(res=>{picking={kind,set:new Set(list),resolve:res,msg,cancel};render()})}
+function doPick(kind,id){if(picking&&picking.kind===kind&&picking.set.has(id)){const p=picking;picking=null;p.resolve(id);render()}}
+function cancelPick(){if(picking&&picking.cancel){const p=picking;picking=null;p.resolve(null);render()}}
+function openModal(html,btns){$('#mbody').innerHTML=html+'<div id="merr"></div>';const bt=$('#mbtns');bt.innerHTML='';
+ btns.forEach(([l,f],i)=>{const b=document.createElement('button');b.type='button';b.textContent=l;if(i===0&&btns.length>1)b.className='pri';b.onclick=f;bt.appendChild(b)});
+ $('#modal').hidden=false;const f=$('#mbtns button');if(f)f.focus()}
+function closeModal(){$('#modal').hidden=true}
+function ask(html,buttons){return new Promise(res=>openModal(html,buttons.map(([l,v,val])=>[l,()=>{
+ if(val){const err=val();if(err){$('#merr').textContent=err;return}}
+ const out=typeof v==='function'?v():v;closeModal();res(out)}])))}
+function ctrHTML(id,max,total=Infinity){CTR[id]={vals:emptyRes(),max:{...max},total};
+ return `<div class="ctrs">`+RES.map(r=>`<div class="ctr"><span>${RI[r]} ${RN[r]}</span><button type="button" data-c="${id}" data-r="${r}" data-d="-1" aria-label="weniger ${RN[r]}">−</button><b id="${id}-${r}">0</b><button type="button" data-c="${id}" data-r="${r}" data-d="1" aria-label="mehr ${RN[r]}">+</button><small>max ${num(max[r])}</small></div>`).join('')+'</div>'}
+function readCtr(id){return {...(CTR[id]?CTR[id].vals:emptyRes())}}
+function log(s){if(!HAS_DOM)return;const d=document.createElement('div');d.innerHTML=s;const L=$('#log');L.prepend(d);while(L.children.length>200)L.lastChild.remove()}
+
+// ====================== Rendering ======================
+function shade(hex,k){const n=parseInt(hex.slice(1),16),f=c=>Math.max(0,Math.min(255,Math.round(c+(k<0?c*k:(255-c)*k))));return'#'+[n>>16,n>>8&255,n&255].map(c=>f(c).toString(16).padStart(2,'0')).join('')}
+function hexPts(x,y,r){let s='';for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90);s+=`${(x+r*Math.cos(a)).toFixed(1)},${(y+r*Math.sin(a)).toFixed(1)} `}return s}
+function render(){if(!HAS_DOM||!g)return;renderBoard();renderSide()}
+function renderBoard(){let s=`<defs>
+  <radialGradient id="ocean" cx="0" cy="0" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3b94d1"/><stop offset=".75" stop-color="#2471ad"/><stop offset="1" stop-color="#174f82"/></radialGradient>
+  <pattern id="wv" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M0 11 Q11.5 4 23 11 T46 11" fill="none" stroke="#ffffff22" stroke-width="2"/></pattern>
+  ${RES.concat(['desert']).map(r=>`<radialGradient id="g_${r}" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="${RC[r]}" stop-opacity=".75"/><stop offset=".25" stop-color="${RC[r]}"/><stop offset="1" stop-color="${shade(RC[r],-.28)}"/></radialGradient>`).join('')}
+  <filter id="tokSh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-opacity=".45"/></filter></defs>`;
+ s+=`<rect x="-900" y="-900" width="1800" height="1800" fill="url(#ocean)"/><rect x="-900" y="-900" width="1800" height="1800" fill="url(#wv)"/>`;
+ let sea='';for(let k=0;k<6;k++){const a=Math.PI/180*60*k;sea+=`${352*Math.cos(a)},${352*Math.sin(a)} `}
+ s+=`<polygon points="${sea}" fill="#e3cf94" stroke="#b89b57" stroke-width="5" stroke-linejoin="round" opacity=".95"/>`;
+ PORT_EDGES.forEach((eid,i)=>{const[mx,my]=emid(eid),d=Math.hypot(mx,my),px=mx+mx/d*30,py=my+my/d*30,t=g.ports[i],e=E[eid];
+  s+=`<line x1="${V[e.a].x}" y1="${V[e.a].y}" x2="${px}" y2="${py}" stroke="#8a5a2b" stroke-width="5"/><line x1="${V[e.b].x}" y1="${V[e.b].y}" x2="${px}" y2="${py}" stroke="#8a5a2b" stroke-width="5"/>`;
+  s+=`<circle cx="${px}" cy="${py}" r="18" fill="${t==='3'?'#fff':RC[t]}" stroke="#5a3b1a" stroke-width="2.5" filter="url(#tokSh)"/>`;
+  s+=t==='3'?`<text x="${px}" y="${py+4}" text-anchor="middle" font-size="12" font-weight="bold">3:1</text>`:`<text x="${px}" y="${py-1}" text-anchor="middle" font-size="12">${RI[t]}</text><text x="${px}" y="${py+11}" text-anchor="middle" font-size="9" font-weight="bold">2:1</text>`});
+ const PT=new Set(g.prodTiles||[]);
+ g.tiles.forEach((t,i)=>{const h=T[i];
+  s+=`<polygon points="${hexPts(h.x,h.y,HS-1.5)}" fill="url(#g_${t.res})" stroke="#f3e7c3" stroke-width="3.5"/>`;
+  if(PT.has(i))s+=`<polygon class="${g.rollFx?'prodGlow':''}" points="${hexPts(h.x,h.y,HS-5)}" fill="none" stroke="#fff3a8" stroke-width="6" opacity=".7" pointer-events="none"/>`;
+  s+=`<text x="${h.x}" y="${h.y-24}" text-anchor="middle" font-size="21" opacity=".9">${RI[t.res]}</text>`;
+  if(t.num){const red=t.num===6||t.num===8;
+   s+=`<circle cx="${h.x}" cy="${h.y+4}" r="18.5" fill="#fbf3dc" stroke="#6b5a3a" stroke-width="1.5" filter="url(#tokSh)"/><text x="${h.x}" y="${h.y+9}" text-anchor="middle" font-size="${red?19:17}" font-weight="bold" fill="${red?'#c1121f':'#222'}">${t.num}</text>`;
+   const n=PIPS[t.num];for(let k=0;k<n;k++)s+=`<circle cx="${h.x+(k-(n-1)/2)*4.2}" cy="${h.y+15.5}" r="1.5" fill="${red?'#c1121f':'#222'}"/>`}
+  if(i===g.robber){const rx=t.num?h.x+27:h.x,ry=h.y+8;
+   s+=`<g filter="url(#tokSh)"><ellipse cx="${rx}" cy="${ry+8}" rx="9" ry="13" fill="#222" stroke="#fff" stroke-width="1.5"/><circle cx="${rx}" cy="${ry-9}" r="7" fill="#222" stroke="#fff" stroke-width="1.5"/></g>`}});
+ g.eOwner.forEach((o,e)=>{if(o<0)return;const a=V[E[e].a],b=V[E[e].b],c=g.players[o].color;
+  const x1=a.x+(b.x-a.x)*.14,y1=a.y+(b.y-a.y)*.14,x2=b.x+(a.x-b.x)*.14,y2=b.y+(a.y-b.y)*.14;
+  s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#111" stroke-width="11" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`});
+ g.vOwner.forEach((o,v)=>{if(o<0)return;const{x,y}=V[v],c=g.players[o].color;
+  if(g.vCity[v])s+=`<polygon points="${x-12},${y+9} ${x-12},${y-4} ${x-5},${y-11} ${x+2},${y-4} ${x+2},${y-1} ${x+12},${y-1} ${x+12},${y+9}" fill="${c}" stroke="#111" stroke-width="2"/>`;
+  else s+=`<polygon points="${x-8},${y+8} ${x-8},${y-2} ${x},${y-10} ${x+8},${y-2} ${x+8},${y+8}" fill="${c}" stroke="#111" stroke-width="2"/>`});
+ if(picking){
+  if(picking.kind==='tile')picking.set.forEach(i=>{s+=`<polygon class="hl hlv" data-k="tile" data-id="${i}" points="${hexPts(T[i].x,T[i].y,HS-6)}" fill="rgba(255,255,255,.18)" stroke="#ffd23f" stroke-width="4"/>`});
+  if(picking.kind==='edge')picking.set.forEach(e=>{const a=V[E[e].a],b=V[E[e].b];
+   s+=`<line class="hl hlv" data-k="edge" data-id="${e}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ffd23f" stroke-width="12" stroke-linecap="round" opacity=".8"/>`});
+  if(picking.kind==='vertex')picking.set.forEach(v=>{s+=`<circle class="hl hlv" data-k="vertex" data-id="${v}" cx="${V[v].x}" cy="${V[v].y}" r="11" fill="#ffd23f" stroke="#7a5200" stroke-width="2"/>`})}
+ $('#board').innerHTML=s;g.rollFx=false}
+function renderSide(){const me=g.players[0];
+ $('#players').innerHTML=g.players.map(p=>`<div class="pl ${p.id===g.cur&&g.phase!=='over'?'cur':''}"><span class="dot" style="background:${p.color}"></span><div><b>${p.name}</b><br><small>🃏 ${cnt(p)} · Entw. ${p.dev.length} · ⚔️ ${p.knights} · 🛣️ ${g.lrLen[p.id]||0}</small>
+  ${g.lr===p.id?'<span class="badge">Längste Straße</span>':''}${g.la===p.id?'<span class="badge">Rittermacht</span>':''}</div>
+  <span class="vp" title="Siegpunkte">${p.bot?publicVP(p.id):totalVP(p.id)} SP</span></div>`).join('');
+ const DF=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+   const PIP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+   const dieH=v=>`<div class="die${g.diceAnim?' roll':''}" aria-label="${v}">${[...Array(9)].map((_,j)=>`<i class="${PIP[v].includes(j)?'on':''}"></i>`).join('')}</div>`;
+   $('#dice').innerHTML=g.dice[0]?dieH(g.dice[0])+dieH(g.dice[1])+`<span class="dsum${g.dice[0]+g.dice[1]===7?' seven':''}">= ${g.dice[0]+g.dice[1]}${g.dice[0]+g.dice[1]===7?' 🦹':''}</span>`:'';g.diceAnim=false;
+   document.querySelectorAll('#costs [data-c]').forEach(el=>{const c=el.dataset.c;el.classList.toggle('ok',hasCost(me,COST[c==='dev'?'dev':c]))});
+ $('#bankInfo').innerHTML='Bank: '+RES.map(r=>`${RI[r]}${g.bank[r]}`).join(' ')+` · 🃏${g.deck.length}`;
+ const cp=g.players[g.cur];let st;
+ if(g.phase==='over')st=g.winner>=0?`🏆 ${g.players[g.winner].name} hat gewonnen!`:'Spiel beendet';
+ else if(picking)st='👉 '+picking.msg;
+ else if(cp.bot)st=`💻 ${cp.name} ist am Zug …`;
+ else if(g.phase==='preroll')st='Dein Zug: Würfeln (oder vorher Ritter spielen)';
+ else if(g.phase==='main')st='Dein Zug: Bauen, Handeln oder Zug beenden';
+ else st='Gründungsphase';
+ $('#status').innerHTML=st;
+ $('#hand').innerHTML=RES.map(r=>`<div class="card" style="border-bottom-color:${RC[r]}"><div class="i">${RI[r]}</div><div class="n">${me.res[r]}</div><div class="l">${RN[r]} ${rate(0,r)}:1</div></div>`).join('');
+ $('#devs').innerHTML=me.dev.length?'<b>Deine Entwicklungskarten:</b> '+me.dev.map(d=>`${DEVN[d.t]}${d.turn>=g.turn&&d.t!=='vp'?' (neu)':''}`).join(', '):'<i>Keine Entwicklungskarten</i>';
+ const A=[['roll','🎲 Würfeln'],['road','🛣️ Straße'],['settlement','🏠 Siedlung'],['city','🏙️ Stadt'],['buy','🃏 Karte kaufen'],['dev','✨ Karte spielen'],['trade','🤝 Handeln'],['end','➜ Zug beenden']];
+ const ctl=$('#ctl');ctl.innerHTML='';
+ A.forEach(([a,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l;let why='';
+  if(g.phase==='over')why='Spiel beendet';
+  else if(picking)why='Erst die aktuelle Auswahl abschließen';
+  else if(!waiter)why=cp.bot?'Der Computer ist am Zug':'Bitte warten';
+  else if(!waiter.list.includes(a))why=g.phase==='preroll'?'Erst würfeln':'Bereits gewürfelt';
+  else why=reason(me,a);
+  b.disabled=!!why;b.title=why||l;if(a==='roll'||a==='end')b.className='pri';b.onclick=()=>act(a);ctl.appendChild(b)});
+ if(picking&&picking.cancel){const b=document.createElement('button');b.type='button';b.textContent='✖ Abbrechen';b.style.gridColumn='1 / -1';b.onclick=cancelPick;ctl.appendChild(b)}}
+
+// ====================== Start ======================
+// ====================== Musik (live erzeugt) + eigene Titel ======================
+const Music=(()=>{
+ let ctx=null,master=null,bus=null,rev=null,timer=null,style='off',vol=0.45,step=0,next=0,bar=0,seed=1,noiseBuf=null,amb=null;
+ const KEY='catan-music';
+ const rn=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+ const pk=a=>a[Math.floor(rn()*a.length)];
+ const hz=m=>440*Math.pow(2,(m-69)/12);
+ function init(){if(ctx)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  ctx=new AC();master=ctx.createGain();master.gain.value=0;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;master.connect(comp);comp.connect(ctx.destination);
+  bus=ctx.createGain();bus.connect(master);
+  rev=ctx.createConvolver();const len=Math.floor(ctx.sampleRate*2.2),ir=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
+  rev.buffer=ir;const rg=ctx.createGain();rg.gain.value=.3;rev.connect(rg);rg.connect(master);return true}
+ function noise(){if(noiseBuf)return noiseBuf;const n=ctx.sampleRate*3;noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return noiseBuf}
+ const out=(n,w)=>{n.connect(bus);if(w)n.connect(rev)};
+ function tone(t,m,dur,o={}){const g=ctx.createGain(),os=ctx.createOscillator(),gain=o.gain||.1,a=o.a||.005,r=o.r||.2;
+  os.type=o.type||'triangle';os.frequency.value=hz(m);os.detune.value=o.det||0;let last=os;
+  if(o.cut){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=o.cut;f.Q.value=o.q||.7;os.connect(f);last=f}
+  if(o.vib){const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=o.vibF||5.5;lg.gain.value=o.vib;l.connect(lg);lg.connect(os.detune);l.start(t);l.stop(t+dur+r+.05)}
+  last.connect(g);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+a);
+  if(o.decay)g.gain.exponentialRampToValueAtTime(Math.max(.0001,gain*o.decay),t+a+dur);else g.gain.setValueAtTime(gain,t+Math.max(a,dur));
+  g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(a,dur)+r);out(g,o.wet!==false);os.start(t);os.stop(t+dur+r+.05)}
+ function hiss(t,o={}){const s=ctx.createBufferSource();s.buffer=noise();const f=ctx.createBiquadFilter();f.type=o.type||'highpass';f.frequency.value=o.freq||7000;f.Q.value=o.q||.7;
+  const g=ctx.createGain(),gain=o.gain||.05,a=o.a||.002;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+(o.dur||.06));
+  s.connect(f);f.connect(g);out(g,!!o.wet);s.start(t,Math.random()*2);s.stop(t+a+(o.dur||.06)+.05)}
+ function drum(t,f0,gain,dec){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.55,t+dec*.5);
+  g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);o.connect(g);out(g,true);o.start(t);o.stop(t+dec+.05)}
+ // Laute/Harfe gezupft, Flöte, Fiedel, Akkordeon, Dudelsack-Bordun
+ const pluck=(t,m,g)=>{tone(t,m,.05,{type:'triangle',gain:g,a:.003,r:1.1,cut:2400});tone(t,m+12,.03,{type:'sine',gain:g*.3,a:.003,r:.5})};
+ const flute=(t,m,dur,g)=>{tone(t,m,dur,{type:'sine',gain:g,a:.06,r:.25,vib:12,vibF:5.4});hiss(t,{type:'bandpass',freq:hz(m)*2,q:6,gain:g*.25,a:.05,dur:dur,wet:true})};
+ const fiddle=(t,m,dur,g)=>tone(t,m,dur,{type:'sawtooth',gain:g,a:.04,r:.15,cut:2400,vib:10});
+ const accordion=(t,ns,dur,g)=>ns.forEach(m=>[-8,8].forEach(d=>tone(t,m,dur,{type:'sawtooth',gain:g,a:.02,r:.08,det:d,cut:1800,vib:6})));
+ const pad=(t,ns,dur,g)=>ns.forEach(m=>[-7,7].forEach(d=>tone(t,m,dur,{type:'sawtooth',gain:g,a:dur*.35,r:dur*.5,cut:1000,det:d})));
+ function waves(on,level){if(on&&!amb){const s=ctx.createBufferSource();s.buffer=noise();s.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=650;
+   const g=ctx.createGain();g.gain.value=level;const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=.09;lg.gain.value=level*.8;l.connect(lg);lg.connect(g.gain);
+   s.connect(f);f.connect(g);g.connect(bus);s.start();l.start();amb={s,l}}
+  if(!on&&amb){try{amb.s.stop();amb.l.stop()}catch(e){}amb=null}}
+ // ---- Seefahrer: Shanty in 6/8, Akkordeon + Fiedel, d-Moll (Achtel bei 200 BPM) ----
+ const SF={st:60/200,spb:6,prog:[[50,[62,65,69]],[50,[62,65,69]],[48,[60,64,67]],[48,[60,64,67]],[46,[58,62,65]],[48,[60,64,67]],[50,[62,65,69]],[45,[61,64,69]]],
+  mel:[[69,2],[69,1],[69,2],[67,1],[65,3],[62,3],[64,2],[64,1],[64,2],[65,1],[67,6],[69,2],[69,1],[70,2],[69,1],[67,3],[65,3],[64,2],[65,1],[67,2],[64,1],[62,6]]};
+ let mp=0,ml=0;
+ function seefahrer(t,s){const[root,ch]=SF.prog[bar%8];
+  if(s===0){drum(t,85,.32,.5);tone(t,root-12,SF.st*2.6,{type:'triangle',gain:.15,a:.01,r:.1,wet:false})}
+  if(s===3){drum(t,70,.18,.4);tone(t,root-5,SF.st*2.6,{type:'triangle',gain:.12,a:.01,r:.1,wet:false})}
+  if(s===1||s===2||s===4||s===5)accordion(t,ch,SF.st*.75,.011);
+  if(s===2||s===5)hiss(t,{gain:.035,dur:.05,freq:5000});
+  if(bar%16>=2){if(ml<=0){const n=SF.mel[mp%SF.mel.length];mp++;ml=n[1];fiddle(t,n[0]+12,SF.st*n[1]*.92,.032)}ml--}
+ }
+ // ---- Marktplatz: mittelalterlich, Laute + Flöte + Trommel, D-Dorisch (16tel bei 116 BPM) ----
+ const MK={st:60/116/4,spb:16,prog:[[50,[62,69]],[48,[60,67]],[50,[62,69]],[45,[57,64]]],sc:[74,76,77,79,81,83,84,86]};
+ function markt(t,s){const[root,ch]=MK.prog[Math.floor(bar/2)%4];
+  if(s===0)tone(t,root-12,MK.st*15,{type:'sawtooth',gain:.03,a:.2,r:.5,cut:500});           // Bordun
+  if(s===0)tone(t,root-5,MK.st*15,{type:'sawtooth',gain:.022,a:.2,r:.5,cut:600});
+  if([0,3,6,10,12].includes(s))drum(t,s%6===0?110:150,s===0?.3:.16,.25);
+  if(s%2===0)pluck(t,[root,root+7,root+12,root+7,root+3,root+7,root+12,root+15][(s/2)%8],.045);
+  if(s%4===0&&bar%4>=1&&rn()<.75)flute(t,pk(MK.sc),MK.st*(rn()<.4?6:3),.04);
+  if(s===8&&rn()<.3)hiss(t,{gain:.05,dur:.18,type:'bandpass',freq:6000,q:3,wet:true});      // Schellenkranz
+ }
+ // ---- Insel-Idylle: ruhige Harfe, Flächen, Meeresrauschen (16tel bei 68 BPM) ----
+ const IS={st:60/68/4,spb:16,prog:[[43,[55,62,67,71]],[48,[55,60,64,67]],[40,[52,59,64,67]],[45,[57,60,64,69]]]};
+ function insel(t,s){const[root,ch]=IS.prog[bar%4];
+  if(s===0){pad(t,ch,IS.st*16,.008);tone(t,root-12,IS.st*16,{type:'sine',gain:.1,a:1,r:1.5,wet:false})}
+  if(s%2===0){const arp=[0,1,2,3,2,1,0,2][(s/2)%8];pluck(t,ch[arp]+12,.035)}
+  if(s===12&&rn()<.4)flute(t,pk([74,76,79,81]),IS.st*6,.03);
+ }
+ const STY={seefahrer:{f:seefahrer,st:SF.st,spb:SF.spb,waves:.02},markt:{f:markt,st:MK.st,spb:MK.spb,waves:0},insel:{f:insel,st:IS.st,spb:IS.spb,waves:.045}};
+ function tick(){const S=STY[style];if(!S)return;while(next<ctx.currentTime+.25){try{S.f(next,step)}catch(e){}step++;if(step>=S.spb){step=0;bar++}next+=S.st}}
+ function fade(to,sec){const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(to,t+sec)}
+ // eigene Titel (IndexedDB)
+ let audio=null,tracks=[],ti=0,url=null,memOnly=false,onChange=()=>{};
+ const db=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('catan-musik',1);r.onupgradeneeded=()=>r.result.createObjectStore('t',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+ const loadTracks=()=>db().then(d=>new Promise((res,rej)=>{const q=d.transaction('t').objectStore('t').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})).then(r=>{tracks=r||[];return tracks}).catch(()=>{memOnly=true;return tracks});
+ async function addFiles(files){for(const f of files){if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name))continue;
+   const rec={name:f.name.replace(/\.[^.]+$/,''),blob:f};
+   try{if(memOnly)throw 0;const d=await db();rec.id=await new Promise((res,rej)=>{const q=d.transaction('t','readwrite').objectStore('t').add(rec);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+   catch(e){memOnly=true;rec.id=Date.now()+Math.random()}tracks.push(rec)}return tracks}
+ function removeTrack(id){tracks=tracks.filter(t=>t.id!==id);if(!memOnly)db().then(d=>d.transaction('t','readwrite').objectStore('t').delete(id)).catch(()=>{});
+  if(style==='eigene'){if(!tracks.length)set('off');else play(ti%tracks.length)}onChange()}
+ function play(i){if(!tracks.length)return;ti=(i+tracks.length)%tracks.length;if(!audio){audio=new Audio();audio.addEventListener('ended',()=>play(ti+1))}
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(tracks[ti].blob);audio.src=url;audio.volume=vol;audio.play().catch(()=>{});onChange()}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({style,vol}))}catch(e){}};
+ function set(s){const was=style;style=s;save();
+  if(was==='eigene'&&s!=='eigene'&&audio)audio.pause();
+  if(ctx&&STY[was]&&!STY[s]){fade(0,.6);setTimeout(()=>{if(!STY[style])waves(false)},700)}
+  if(s==='eigene'){if(!tracks.length){style='off';save();onChange();return false}play(ti);return true}
+  if(!STY[s]){onChange();return true}
+  if(!init())return false;if(ctx.state==='suspended')ctx.resume();
+  step=0;bar=0;mp=0;ml=0;seed=Math.floor(Math.random()*1e6)+1;waves(false);if(STY[s].waves)waves(true,STY[s].waves);
+  if(STY[was]){fade(0,.3);next=ctx.currentTime+.35;setTimeout(()=>{if(style===s)fade(vol*.9,.9)},330)}else{next=ctx.currentTime+.1;fade(vol*.9,1.4)}
+  if(!timer)timer=setInterval(tick,25);onChange();return true}
+ function setVol(v){vol=v;save();if(ctx&&STY[style])fade(vol*.9,.15);if(audio)audio.volume=vol}
+ const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ctx)ctx.suspend();if(audio&&style==='eigene')audio.pause()}else{if(ctx&&STY[style])ctx.resume();if(audio&&style==='eigene')audio.play().catch(()=>{})}});
+ return{set,setVol,saved,loadTracks,addFiles,removeTrack,next:()=>play(ti+1),get style(){return style},get vol(){return vol},get tracks(){return tracks},get current(){return tracks[ti]},get memOnly(){return memOnly},onChange:f=>{onChange=f}}})();
+const MUSIC_OPTS=[['off','🔇','Aus','Keine Musik'],['seefahrer','⚓','Seefahrer-Shanty','Akkordeon, Fiedel und Trommel im Wellengang – mit Meeresrauschen'],
+ ['markt','🏰','Mittelalterlicher Markt','Laute, Flöte, Dudelsack-Bordun und Handtrommel'],['insel','🏝️','Insel-Idylle','Ruhige Harfe und Flächenklänge zum Nachdenken'],['eigene','📁','Eigene Musik','Deine Audiodateien in Dauerschleife']];
+function musicBtnUpd(){const o=MUSIC_OPTS.find(x=>x[0]===Music.style)||MUSIC_OPTS[0];const b=$('#musicBtn');b.textContent=Music.style==='off'?'🎵':o[1];b.title='Musik: '+o[2];b.classList.toggle('mon',Music.style!=='off')}
+function showMusic(){
+ if(!$('#modal').hidden&&!$('#mbody .mopts')){log('Erst das offene Fenster schließen, dann die Musik wählen.');return}
+ const T=Music.tracks;
+ let h='<h3>🎵 Musik</h3><p style="margin-top:-6px;font-size:13px;color:#555">Die Stücke werden live im Browser gespielt.</p><div class="mopts">';
+ MUSIC_OPTS.forEach(o=>{h+=`<button type="button" class="mopt${Music.style===o[0]?' msel':''}" data-mus="${o[0]}"><span class="mi">${o[1]}</span><span><b>${o[2]}${o[0]==='eigene'?' ('+T.length+')':''}</b><small>${o[3]}</small></span></button>`});
+ h+=`</div><div class="row" style="margin:8px 0"><label for="mvol">Lautstärke</label><input type="range" id="mvol" min="0" max="100" value="${Math.round(Music.vol*100)}" style="flex:1;max-width:240px"></div>`;
+ h+='<b>📁 Eigene Titel</b>'+(T.length?'<ol class="mtracks">'+T.map(t=>`<li${Music.style==='eigene'&&Music.current===t?' class="now"':''}>${t.name.replace(/</g,'&lt;')} <button type="button" data-del="${t.id}">entfernen</button></li>`).join('')+'</ol>':'<p style="font-size:13px;color:#555">Noch keine eigenen Titel. Unterstützt: mp3, m4a, wav, ogg …</p>');
+ if(Music.memOnly)h+='<p style="font-size:12px"><b>Hinweis:</b> Dein Browser erlaubt hier kein dauerhaftes Speichern – eigene Titel gelten nur für diese Sitzung.</p>';
+ openModal(h,[['Fertig',()=>{$('#mbody').onclick=null;closeModal()}],['➕ Titel hinzufügen',()=>$('#mfile').click()],...(Music.style==='eigene'&&T.length>1?[['⏭ Nächster',()=>{Music.next();showMusic()}]]:[])]);
+ $('#mbody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mus){if(b.dataset.mus==='eigene'&&!Music.tracks.length){$('#mfile').click();return}Music.set(b.dataset.mus);showMusic()}
+  else if(b.dataset.del){const n=Number(b.dataset.del);Music.removeTrack(isNaN(n)?b.dataset.del:n);showMusic()}};
+ $('#mvol').oninput=e=>Music.setVol(+e.target.value/100)}
+function initMusic(){Music.onChange(musicBtnUpd);const sv=Music.saved();if(sv.vol!=null)Music.setVol(sv.vol);
+ Music.loadTracks().then(()=>{let want=sv.style||'off';if(want==='eigene'&&!Music.tracks.length)want='off';musicBtnUpd();
+  if(want!=='off'){$('#musicBtn').title='Musik startet beim ersten Tippen';const go=()=>{document.removeEventListener('pointerdown',go,true);if(Music.style==='off')Music.set(want)};document.addEventListener('pointerdown',go,true)}});
+ $('#musicBtn').onclick=showMusic;
+ $('#mfile').onchange=async e=>{const n0=Music.tracks.length,fs=[...e.target.files];e.target.value='';await Music.addFiles(fs);
+  if(Music.tracks.length>n0){Music.set('eigene');log(`🎵 ${Music.tracks.length-n0} eigene Titel hinzugefügt${Music.memOnly?' (nur für diese Sitzung)':''}`)}else log('🎵 Keine Audiodatei erkannt (mp3, m4a, wav, ogg …)');
+  if(!$('#modal').hidden&&$('#mbody .mopts'))showMusic()}}
+
+// ---------- Zoom / Verschieben ----------
+const VB0=[-380,-335,760,670];let VB=VB0.slice();
+function setVB(){const w=Math.max(260,Math.min(VB0[2],VB[2])),h=w*VB0[3]/VB0[2];const cx=VB[0]+VB[2]/2,cy=VB[1]+VB[3]/2;
+ VB=[Math.max(-560,Math.min(560-w,cx-w/2)),Math.max(-500,Math.min(500-h,cy-h/2)),w,h];if(w>=VB0[2])VB=VB0.slice();$('#board').setAttribute('viewBox',VB.map(x=>x.toFixed(1)).join(' '))}
+function initZoom(){const svg=$('#board');let st=null,moved=false;
+ const zoom=(f,cx,cy)=>{const r=svg.getBoundingClientRect(),sc=Math.max(VB[2]/r.width,VB[3]/r.height),ox=(r.width*sc-VB[2])/2,oy=(r.height*sc-VB[3])/2;
+  const px=VB[0]-ox+(cx-r.left)*sc,py=VB[1]-oy+(cy-r.top)*sc,nw=Math.max(260,Math.min(VB0[2],VB[2]/f)),k=nw/VB[2];VB=[px-(px-VB[0])*k,py-(py-VB[1])*k,nw,VB[3]*k];setVB()};
+ svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
+ svg.addEventListener('pointerdown',e=>{if(VB[2]>=VB0[2])return;st={x:e.clientX,y:e.clientY,vb:VB.slice()};moved=false});
+ svg.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;
+  const r=svg.getBoundingClientRect(),sc=Math.max(VB[2]/r.width,VB[3]/r.height);VB=[st.vb[0]-dx*sc,st.vb[1]-dy*sc,st.vb[2],st.vb[3]];setVB()});
+ const up=()=>{st=null;setTimeout(()=>moved=false,30)};svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+ svg.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault()}},true);
+ const mid=()=>{const r=svg.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+ $('#zIn').onclick=()=>zoom(1.35,...mid());$('#zOut').onclick=()=>zoom(1/1.35,...mid());$('#zFit').onclick=()=>{VB=VB0.slice();setVB()}}
+async function start(){
+ initMusic();initZoom();
+ $('#board').addEventListener('click',e=>{const el=e.target.closest('[data-k]');if(el)doPick(el.dataset.k,+el.dataset.id)});
+ $('#mbody').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const c=CTR[b.dataset.c];if(!c)return;const r=b.dataset.r,d=+b.dataset.d;
+  const nv=c.vals[r]+d;if(nv<0||nv>num(c.max[r])||(d>0&&sum(c.vals)>=c.total))return;c.vals[r]=nv;$(`#${b.dataset.c}-${r}`).textContent=nv});
+ $('#speed').onchange=e=>{SPEED=+e.target.value};SPEED=+$('#speed').value;
+ $('#newBtn').onclick=()=>location.reload();
+ newGame(3,false);render();
+ const cfg=await ask(`<h2>🏝️ Die Siedler von Catan</h2><p>Standard-Basisspiel gegen den Computer. Wer zuerst <b>10 Siegpunkte</b> im eigenen Zug hat, gewinnt.</p>
+  <p>Gegner: <select id="cfgB"><option value="2">2 Computer (3 Spieler)</option><option value="3" selected>3 Computer (4 Spieler)</option></select></p>
+  <p>Spielbrett: <select id="cfgL"><option value="r">Zufälliger Aufbau</option><option value="b">Einsteiger-Layout</option></select></p>
+  <p><small>Tipp: Gültige Bauplätze leuchten gelb auf. Über deaktivierte Buttons erscheint die Begründung.</small></p>`,
+  [['Spiel starten',()=>({b:+$('#cfgB').value,l:$('#cfgL').value})]]);
+ newGame(cfg.b,cfg.l==='b');$('#log').innerHTML='';log('Spiel gestartet – setze deine erste Siedlung!');render();runGame()}
+if(HAS_DOM)start();
+</script>
+</body></html>

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carcassonne – gegen den Computer</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,"Segoe UI",Arial,sans-serif;background:#2e3b2a;color:#1e1e1e}
+#app{display:flex;gap:10px;padding:10px;height:100vh;flex-wrap:wrap}
+#boardWrap{flex:1 1 560px;min-width:300px;min-height:60vh;position:relative;background:#4a5d3f;border-radius:12px;overflow:hidden;
+ background-image:radial-gradient(#ffffff10 1px,transparent 1px);background-size:22px 22px}
+#board{width:100%;height:100%;display:block;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+#board.drag{cursor:grabbing}
+#zoomBtns{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
+#side{width:min(100%,350px);background:#f4efe1;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:14px;overflow:auto;max-height:100%}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pl{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:8px;border:2px solid transparent;background:#fff}
+.pl.cur{border-color:#e9a400;background:#fff6d6}
+.dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:1px solid #0007}
+.pl .sc{margin-left:auto;font-weight:bold;font-size:18px}
+.mee{font-size:12px;color:#444;letter-spacing:1px}
+#status{background:#fff;border-radius:8px;padding:7px;font-weight:600;min-height:36px}
+#tileBox{display:flex;gap:10px;align-items:center;background:#fff;border-radius:8px;padding:8px}
+#tileBox svg{width:90px;height:90px;flex-shrink:0;border-radius:4px;box-shadow:0 1px 4px #0005}
+#ctl{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#ctl .full{grid-column:1/-1}
+button{font:inherit;padding:7px 9px;border-radius:8px;border:1px solid #6b5f45;background:#fff;cursor:pointer}
+button:hover:not(:disabled){background:#ffe9a8}
+button:disabled{opacity:.42;cursor:not-allowed}
+button.pri{background:#2a7f62;color:#fff;border-color:#1c5a45}
+button.pri:hover:not(:disabled){background:#23694f}
+button:focus-visible{outline:3px solid #e9a400;outline-offset:1px}
+#log{font-size:12px;flex:1 1 150px;min-height:150px;overflow:auto;background:#fff;border-radius:8px;padding:6px}
+#log div{border-bottom:1px solid #eee;padding:2px 0}
+#modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:50}
+#modal[hidden]{display:none}
+#mbox{background:#fff;border-radius:12px;padding:16px;max-width:600px;width:94vw;max-height:92vh;overflow:auto}
+#mbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #ddd;padding:4px 6px;text-align:right}td:first-child,th:first-child{text-align:left}
+select{font:inherit;padding:3px}
+.float{font:bold 30px system-ui,sans-serif;paint-order:stroke;stroke:#000;stroke-width:4px;fill:#ffe14d;animation:up 1.8s ease-out forwards;pointer-events:none}
+@keyframes up{0%{opacity:0;transform:translateY(10px)}15%{opacity:1}100%{opacity:0;transform:translateY(-45px)}}
+.mopt{cursor:pointer;animation:pulse .8s infinite alternate}
+@keyframes pulse{from{opacity:.6}to{opacity:1}}
+.cell{cursor:pointer}
+@media (prefers-color-scheme:dark){#side{background:#ece6d4}}
+</style></head>
+<body>
+<div id="app">
+ <div id="boardWrap">
+  <svg id="board" role="img" aria-label="Spielfeld"><g id="layer"></g><g id="fx"></g></svg>
+  <div id="zoomBtns"><button type="button" id="zIn" aria-label="Hineinzoomen">＋</button><button type="button" id="zOut" aria-label="Herauszoomen">－</button><button type="button" id="zFit">⌖ Zentrieren</button></div>
+ </div>
+ <div id="side">
+  <div class="row"><b style="font-size:17px">🏰 Carcassonne</b>
+   <span style="margin-left:auto">Tempo: <select id="speed"><option value="40">Turbo</option><option value="450" selected>Schnell</option><option value="1100">Normal</option></select></span>
+   <button type="button" id="newBtn">Neu</button></div>
+  <div id="players"></div>
+  <div id="tileBox"><svg viewBox="0 0 100 100" id="curTile"></svg><div><div id="tileInfo"></div><div id="remInfo" style="font-size:12px;color:#555;margin-top:4px"></div></div></div>
+  <div id="status" aria-live="polite"></div>
+  <div id="ctl"></div>
+  <div id="log"></div>
+ </div>
+</div>
+<div id="modal" hidden><div id="mbox" role="dialog" aria-modal="true"><div id="mbody"></div><div id="mbtns"></div></div></div>
+<script>
+'use strict';
+const HAS_DOM=typeof document!=='undefined';
+// ===================== Plättchen-Daten =====================
+// Seiten: 0=N 1=O 2=S 3=W. Kantenhälften (im Uhrzeigersinn): N:0(west) 1(ost) · O:2(nord) 3(süd) · S:4(ost) 5(west) · W:6(süd) 7(nord)
+// Feature: city/road mit s (Seiten), field mit h (Hälften) und c (angrenzende Städte, lokale Indizes), cloister. sh = Wappen. p = Override für Figurenpunkt.
+const TYPES={
+ A:{n:2,f:[{k:'cloister'},{k:'road',s:[2]},{k:'field',h:[0,1,2,3,4,5,6,7],c:[]}],p:{1:[50,85],2:[18,18]}},
+ B:{n:4,f:[{k:'cloister'},{k:'field',h:[0,1,2,3,4,5,6,7],c:[]}],p:{1:[18,18]}},
+ C:{n:1,f:[{k:'city',s:[0,1,2,3],sh:1}]},
+ D:{n:4,f:[{k:'city',s:[0]},{k:'road',s:[1,3]},{k:'field',h:[2,7],c:[0]},{k:'field',h:[3,4,5,6],c:[]}]},
+ E:{n:5,f:[{k:'city',s:[0]},{k:'field',h:[2,3,4,5,6,7],c:[0]}]},
+ F:{n:2,f:[{k:'city',s:[1,3],sh:1},{k:'field',h:[0,1],c:[0]},{k:'field',h:[4,5],c:[0]}]},
+ G:{n:1,f:[{k:'city',s:[0,2]},{k:'field',h:[2,3],c:[0]},{k:'field',h:[6,7],c:[0]}]},
+ H:{n:3,f:[{k:'city',s:[1]},{k:'city',s:[3]},{k:'field',h:[0,1,4,5],c:[0,1]}]},
+ I:{n:2,f:[{k:'city',s:[0]},{k:'city',s:[1]},{k:'field',h:[4,5,6,7],c:[0,1]}]},
+ J:{n:3,f:[{k:'city',s:[0]},{k:'road',s:[1,2]},{k:'field',h:[3,4],c:[]},{k:'field',h:[2,5,6,7],c:[0]}]},
+ K:{n:3,f:[{k:'city',s:[0]},{k:'road',s:[2,3]},{k:'field',h:[5,6],c:[]},{k:'field',h:[2,3,4,7],c:[0]}]},
+ L:{n:3,f:[{k:'city',s:[0]},{k:'road',s:[1]},{k:'road',s:[2]},{k:'road',s:[3]},{k:'field',h:[3,4],c:[]},{k:'field',h:[5,6],c:[]},{k:'field',h:[2,7],c:[0]}]},
+ M:{n:2,f:[{k:'city',s:[0,3],sh:1},{k:'field',h:[2,3,4,5],c:[0]}]},
+ N:{n:3,f:[{k:'city',s:[0,3]},{k:'field',h:[2,3,4,5],c:[0]}]},
+ O:{n:2,f:[{k:'city',s:[0,3],sh:1},{k:'road',s:[1,2]},{k:'field',h:[3,4],c:[]},{k:'field',h:[2,5],c:[0]}],p:{3:[50,50]}},
+ P:{n:3,f:[{k:'city',s:[0,3]},{k:'road',s:[1,2]},{k:'field',h:[3,4],c:[]},{k:'field',h:[2,5],c:[0]}],p:{3:[50,50]}},
+ Q:{n:1,f:[{k:'city',s:[0,1,3],sh:1},{k:'field',h:[4,5],c:[0]}]},
+ R:{n:3,f:[{k:'city',s:[0,1,3]},{k:'field',h:[4,5],c:[0]}]},
+ S:{n:2,f:[{k:'city',s:[0,1,3],sh:1},{k:'road',s:[2]},{k:'field',h:[4],c:[0]},{k:'field',h:[5],c:[0]}],p:{1:[50,90]}},
+ T:{n:1,f:[{k:'city',s:[0,1,3]},{k:'road',s:[2]},{k:'field',h:[4],c:[0]},{k:'field',h:[5],c:[0]}],p:{1:[50,90]}},
+ U:{n:8,f:[{k:'road',s:[0,2]},{k:'field',h:[1,2,3,4],c:[]},{k:'field',h:[5,6,7,0],c:[]}]},
+ V:{n:9,f:[{k:'road',s:[2,3]},{k:'field',h:[5,6],c:[]},{k:'field',h:[0,1,2,3,4,7],c:[]}]},
+ W:{n:4,f:[{k:'road',s:[1]},{k:'road',s:[2]},{k:'road',s:[3]},{k:'field',h:[3,4],c:[]},{k:'field',h:[5,6],c:[]},{k:'field',h:[7,0,1,2],c:[]}]},
+ X:{n:1,f:[{k:'road',s:[0]},{k:'road',s:[1]},{k:'road',s:[2]},{k:'road',s:[3]},{k:'field',h:[1,2],c:[]},{k:'field',h:[3,4],c:[]},{k:'field',h:[5,6],c:[]},{k:'field',h:[7,0],c:[]}]}
+};
+const TK=Object.keys(TYPES),START='D';
+const DIR=[[0,-1],[1,0],[0,1],[-1,0]];
+const match=h=>((h>>1)+2)%4*2+(1-(h&1));
+const ROT={};
+TK.forEach(t=>{ROT[t]=[0,1,2,3].map(r=>{const sideF=[-1,-1,-1,-1],halfF=Array(8).fill(-1),edges=['F','F','F','F'];
+ TYPES[t].f.forEach((f,i)=>{if(f.s)f.s.forEach(s=>{const q=(s+r)%4;sideF[q]=i;edges[q]=f.k==='city'?'C':'R'});if(f.h)f.h.forEach(h=>{halfF[(h+2*r)%8]=i})});
+ return{sideF,halfF,edges}})});
+const KN={city:'Stadt',road:'Straße',cloister:'Kloster',field:'Wiese'};
+const MN={city:'Ritter',road:'Wegelagerer',cloister:'Mönch',field:'Bauer'};
+
+// ===================== Hilfen =====================
+let SPEED=450;
+const num=x=>Number.isFinite(x)?x:0;
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>ms>0?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
+const key=(x,y)=>x+','+y;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// ===================== Spielzustand (rein, klonbar) =====================
+function emptyState(n){return{n,tiles:[],board:new Map(),par:[],kind:[],open:[],shield:[],tl:[],mee:[],fadj:[],done:[],fx:[],lidx:[],
+ score:Array(n).fill(0),free:Array(n).fill(7),placed:[],deck:[]}}
+function clone(s){return{n:s.n,tiles:s.tiles.slice(),board:new Map(s.board),par:s.par.slice(),kind:s.kind.slice(),open:s.open.slice(),shield:s.shield.slice(),
+ tl:s.tl.slice(),mee:s.mee.slice(),fadj:s.fadj.slice(),done:s.done.slice(),fx:s.fx.slice(),lidx:s.lidx.slice(),score:s.score.slice(),free:s.free.slice(),placed:s.placed,deck:s.deck}}
+function find(s,a){while(s.par[a]!==a){s.par[a]=s.par[s.par[a]];a=s.par[a]}return a}
+function mergeU(a,b){const S=new Set(a),o=a.slice();for(const x of b)if(!S.has(x)){S.add(x);o.push(x)}return o}
+function union(s,a,b){a=find(s,a);b=find(s,b);if(a===b)return a;s.par[b]=a;s.open[a]+=s.open[b];s.shield[a]+=s.shield[b];
+ s.tl[a]=mergeU(s.tl[a],s.tl[b]);s.mee[a]=s.mee[a].concat(s.mee[b]);s.fadj[a]=s.fadj[a].concat(s.fadj[b]);s.done[a]=s.done[a]||s.done[b];return a}
+function fit(s,type,r,x,y){if(s.board.has(key(x,y)))return false;const R=ROT[type][r];let any=false;
+ for(let d=0;d<4;d++){const k=s.board.get(key(x+DIR[d][0],y+DIR[d][1]));if(k===undefined)continue;any=true;
+  if(R.edges[d]!==s.tiles[k].R.edges[(d+2)%4])return false}return any}
+function frontier(s){const out=new Map();for(const t of s.tiles)for(const[dx,dy]of DIR){const k=key(t.x+dx,t.y+dy);if(!s.board.has(k)&&!out.has(k))out.set(k,[t.x+dx,t.y+dy])}return[...out.values()]}
+function candidates(s,type){const C=[];for(const[x,y]of frontier(s))for(let r=0;r<4;r++)if(fit(s,type,r,x,y))C.push({x,y,r});return C}
+function place(s,type,r,x,y){const R=ROT[type][r],ti=s.tiles.length,fb=s.par.length;
+ s.tiles.push({type,r,x,y,fb,R});s.board.set(key(x,y),ti);
+ TYPES[type].f.forEach((f,i)=>{const id=fb+i;s.par.push(id);s.kind.push(f.k);s.open.push(f.s?f.s.length:0);s.shield.push(f.sh?1:0);
+  s.tl.push([ti]);s.mee.push([]);s.fadj.push(f.k==='field'?(f.c||[]).map(c=>fb+c):[]);s.done.push(0);s.fx.push(ti);s.lidx.push(i)});
+ for(let d=0;d<4;d++){const k=s.board.get(key(x+DIR[d][0],y+DIR[d][1]));if(k===undefined)continue;const nt=s.tiles[k],od=(d+2)%4;
+  if(R.edges[d]!=='F'){const root=union(s,fb+R.sideF[d],nt.fb+nt.R.sideF[od]);s.open[root]-=2}
+  for(const h of[2*d,2*d+1]){if(R.halfF[h]>=0&&nt.R.halfF[match(h)]>=0)union(s,fb+R.halfF[h],nt.fb+nt.R.halfF[match(h)])}}
+ return ti}
+function cnt3(s,x,y){let c=0;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(s.board.has(key(x+dx,y+dy)))c++;return c}
+function holders(list,n){const c=Array(n).fill(0);list.forEach(p=>c[p]++);const m=Math.max(0,...c);return m?c.map((v,i)=>v===m?i:-1).filter(i=>i>=0):[]}
+function returnMeeples(s,r){s.placed=s.placed.filter(m=>{if(find(s,m.f)===r){s.free[m.p]++;return false}return true});s.mee[r]=[]}
+function award(s,r,pts,kind,fid,ev){const h=holders(s.mee[r],s.n);pts=num(pts);
+ if(h.length){h.forEach(p=>s.score[p]+=pts);ev.push({kind,pts,holders:h,fid})}returnMeeples(s,r)}
+function scoreAfter(s,ti){const ev=[],t=s.tiles[ti];
+ TYPES[t.type].f.forEach((f,i)=>{if(f.k!=='city'&&f.k!=='road')return;const r=find(s,t.fb+i);if(s.done[r]||s.open[r]!==0)return;s.done[r]=1;
+  award(s,r,f.k==='city'?2*s.tl[r].length+2*s.shield[r]:s.tl[r].length,f.k,t.fb+i,ev)});
+ for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const k=s.board.get(key(t.x+dx,t.y+dy));if(k===undefined)continue;const u=s.tiles[k];
+  TYPES[u.type].f.forEach((f,i)=>{if(f.k!=='cloister')return;const r=u.fb+i;if(s.done[r]||cnt3(s,u.x,u.y)<9)return;s.done[r]=1;award(s,r,9,'cloister',r,ev)})}
+ return ev}
+function meepleOptions(s,ti,p){if(s.free[p]<1)return[];const t=s.tiles[ti];
+ return TYPES[t.type].f.map((_,i)=>i).filter(i=>{const r=find(s,t.fb+i);return!s.mee[r].length&&!s.done[r]})}
+function placeMeeple(s,p,ti,i){const t=s.tiles[ti],f=t.fb+i,r=find(s,f);if(s.mee[r].length||s.free[p]<1||s.done[r])return false;
+ s.mee[r]=s.mee[r].concat([p]);s.free[p]--;s.placed=s.placed.concat([{p,f}]);return true}
+function fieldCities(s,r){const S=new Set(s.fadj[r].map(c=>find(s,c)));return[...S]}
+function finalScore(s){const br=Array.from({length:s.n},()=>({city:0,road:0,cloister:0,field:0})),ev=[];
+ for(let i=0;i<s.par.length;i++){if(s.par[i]!==i||s.done[i]||!s.mee[i].length)continue;const k=s.kind[i];let pts=0;
+  if(k==='city')pts=s.tl[i].length+s.shield[i];
+  else if(k==='road')pts=s.tl[i].length;
+  else if(k==='cloister'){const t=s.tiles[s.fx[i]];pts=cnt3(s,t.x,t.y)}
+  else pts=3*fieldCities(s,i).filter(c=>s.open[c]===0).length;
+  const h=holders(s.mee[i],s.n);h.forEach(p=>{s.score[p]+=pts;br[p][k]+=pts});if(h.length&&pts)ev.push({kind:k,pts,holders:h,fid:i});s.done[i]=1}
+ s.placed.forEach(m=>s.free[m.p]++);s.placed=[];return{br,ev}}
+function newState(n){const s=emptyState(n);place(s,START,0,0,0);
+ const deck=[];TK.forEach(t=>{for(let i=0;i<TYPES[t].n-(t===START?1:0);i++)deck.push(t)});s.deck=shuffle(deck);return s}
+
+// ===================== Computer-Strategie =====================
+function botCtx(s){const rem=s.deck.length;let caps=0;s.deck.forEach(t=>{if(TYPES[t].f.some(f=>f.k==='city'&&f.s.length===1))caps++});
+ const fCap=rem?caps/rem:0;
+ return{rem,qCity:clamp(1-Math.pow(1-fCap,rem*0.3),0.04,0.93),qCl:clamp(1-Math.pow(0.8,rem*0.25),0.03,0.97),
+  mv:0.5+2*Math.min(1,rem/50),fieldF:rem>30?0.5:rem>12?0.75:0.95}}
+function groupValue(s,i,ctx){const k=s.kind[i],o=s.open[i],n=s.tl[i].length;
+ if(k==='city'){const pf=Math.pow(ctx.qCity,o),exp=n+o*0.7;return pf*(2*exp+2*s.shield[i])+(1-pf)*(n+s.shield[i])}
+ if(k==='road')return n+o*0.6*Math.min(1,ctx.rem/20);
+ if(k==='cloister'){const t=s.tiles[s.fx[i]],c=cnt3(s,t.x,t.y),pf=Math.pow(ctx.qCl,9-c);return pf*9+(1-pf)*c}
+ let v=0;for(const c of fieldCities(s,i)){v+=s.open[c]===0?3:3*Math.pow(ctx.qCity,s.open[c])}return v*ctx.fieldF}
+function evalState(s,p,ctx){const EV=s.score.slice();
+ for(let i=0;i<s.par.length;i++){if(s.par[i]!==i||s.done[i]||!s.mee[i].length)continue;const h=holders(s.mee[i],s.n);if(!h.length)continue;const v=groupValue(s,i,ctx);h.forEach(q=>EV[q]+=v)}
+ for(let q=0;q<s.n;q++)EV[q]+=s.free[q]*ctx.mv+(s.free[q]>0?1:0);
+ const o=EV.filter((_,q)=>q!==p);return EV[p]-(0.5*Math.max(...o)+0.5*o.reduce((a,b)=>a+b,0)/o.length)}
+function botChoose(s,p,type){const ctx=botCtx(s);let best=null;
+ for(const c of candidates(s,type)){const s1=clone(s),ti=place(s1,type,c.r,c.x,c.y);
+  for(const m of[-1,...meepleOptions(s1,ti,p)]){const s2=clone(s1);if(m>=0)placeMeeple(s2,p,ti,m);scoreAfter(s2,ti);
+   const v=evalState(s2,p,ctx)+Math.random()*0.03;if(!best||v>best.v)best={...c,m,v}}}
+ return best}
+
+// ===================== UI-Zustand / Ablauf =====================
+const COLORS=['#e53935','#1e88e5','#fdd835','#212121','#8e24aa'];
+const NAMES=['Du','Anna (PC)','Bernd (PC)','Clara (PC)','Dieter (PC)'];
+let st=null,g=null;
+function newGame(nBots,allBots=false){const n=nBots+1;st=newState(n);
+ g={players:Array.from({length:n},(_,i)=>({id:i,name:allBots?'PC '+(i+1):NAMES[i],color:COLORS[i],bot:allBots||i>0})),cur:0,phase:'idle',type:null,rot:0,tent:null,valid:new Map(),
+  last:0,mopts:[],over:false,bad:0,discarded:0,final:null}}
+const nm=p=>`<b style="color:${p.color==='#fdd835'?'#b39200':p.color}">${p.name}</b>`;
+function checkInv(){for(let q=0;q<st.n;q++){const on=st.placed.filter(m=>m.p===q).length;if(st.free[q]+on!==7||st.free[q]<0||!Number.isFinite(st.score[q]))g.bad++}}
+async function runGame(){
+ while(st.deck.length&&!g.over){const p=g.players[g.cur];let type=null;
+  while(st.deck.length){const t=st.deck.pop();if(candidates(st,t).length){type=t;break}g.discarded++;log(`🚫 Gezogenes Plättchen passt nirgends – es kommt aus dem Spiel.`)}
+  if(!type)break;g.type=type;g.rot=0;g.tent=null;render();
+  if(p.bot)await botTurn(p,type);else await humanTurn(p,type);
+  checkInv();g.cur=(g.cur+1)%st.n}
+ g.phase='over';g.type=null;const res=finalScore(st);g.final=res;checkInv();g.over=true;
+ res.ev.forEach(e=>log(`🏁 Endwertung ${KN[e.kind]}: ${e.holders.map(h=>nm(g.players[h])).join(' & ')} +${e.pts}`));
+ render();if(HAS_DOM)showFinal(res)}
+function doPlace(p,type,x,y,r,m){
+ const ti=place(st,type,r,x,y);g.last=ti;let txt=[];
+ if(m>=0&&placeMeeple(st,p.id,ti,m)){const k=TYPES[type].f[m].k;txt.push(`setzt ${MN[k]} auf ${KN[k]}`)}
+ const t=st.tiles[ti];
+ TYPES[type].f.forEach((f,i)=>{if(f.k==='field'&&!(m===i))return;const r0=find(st,t.fb+i),ms=st.mee[r0];if(!ms.length)return;
+  const mine=ms.filter(q=>q===p.id).length,others=ms.filter(q=>q!==p.id);if(!mine||!others.length)return;
+  const c=Array(st.n).fill(0);others.forEach(q=>c[q]++);const mx=Math.max(...c),who=g.players[c.indexOf(mx)];
+  txt.push(`verbindet ${KN[f.k]} mit ${who.name} – ${mine>mx?'übernimmt Mehrheit':mine===mx?'teilt Mehrheit':'liegt in Minderheit'}`)});
+ const ev=scoreAfter(st,ti);
+ ev.forEach(e=>{txt.push(`schließt ${KN[e.kind]} (+${e.pts} für ${e.holders.map(h=>g.players[h].name).join(' & ')})`);floatScore(e)});
+ return{ti,txt}}
+async function botTurn(p,type){g.phase='bot';render();await sleep(SPEED*0.6);
+ const b=botChoose(st,p.id,type);const{txt}=doPlace(p,type,b.x,b.y,b.r,b.m);
+ log(`${nm(p)} legt ein Plättchen${txt.length?': '+txt.join('; '):' (ohne Gefolgsmann)'}`);render();await sleep(SPEED)}
+async function humanTurn(p,type){g.phase='place';g.valid=new Map();
+ candidates(st,type).forEach(c=>{const k=key(c.x,c.y);if(!g.valid.has(k))g.valid.set(k,[]);g.valid.get(k).push(c.r)});
+ if(![...g.valid.values()].some(rs=>rs.includes(g.rot)))g.rot=firstValidRot();
+ render();
+ for(;;){const a=await input();
+  if(a.t==='rot'){if(g.tent){const rs=g.valid.get(key(g.tent.x,g.tent.y));g.tent.r=rs[(rs.indexOf(g.tent.r)+1)%rs.length];g.rot=g.tent.r}else g.rot=(g.rot+1)%4;render()}
+  else if(a.t==='cell'){const k=key(a.x,a.y),rs=g.valid.get(k);if(!rs)continue;
+   if(g.tent&&g.tent.x===a.x&&g.tent.y===a.y){g.tent.r=rs[(rs.indexOf(g.tent.r)+1)%rs.length];g.rot=g.tent.r}
+   else g.tent={x:a.x,y:a.y,r:rs.includes(g.rot)?g.rot:rs[0]};render()}
+  else if(a.t==='ok'&&g.tent)break}
+ const T0=g.tent;g.tent=null;
+ const ti=place(st,type,T0.r,T0.x,T0.y);g.last=ti;g.type=null;
+ let m=-1;g.mopts=meepleOptions(st,ti,p.id);
+ if(st.free[p.id]<1)log('Du hast keinen freien Gefolgsmann.');
+ if(g.mopts.length){g.phase='meeple';render();
+  for(;;){const a=await input();if(a.t==='none')break;if(a.t==='m'&&g.mopts.includes(a.i)){m=a.i;break}}}
+ g.mopts=[];
+ if(m>=0){placeMeeple(st,p.id,ti,m);const k=TYPES[type].f[m].k;log(`${nm(p)} setzt einen ${MN[k]} auf ${KN[k]}`)}
+ scoreAfter(st,ti).forEach(e=>{log(`✅ ${KN[e.kind]} abgeschlossen: ${e.holders.map(h=>nm(g.players[h])).join(' & ')} +${e.pts}`);floatScore(e)});
+ g.phase='idle';render()}
+function firstValidRot(){for(let r=0;r<4;r++)for(const rs of g.valid.values())if(rs.includes(r))return r;return 0}
+
+// ===================== Zeichnen =====================
+const MID=[[50,0],[100,50],[50,100],[0,50]];
+const HP=[[25,10],[75,10],[90,25],[90,75],[75,90],[25,90],[10,75],[10,25]];
+function rp(pt,r){let[x,y]=pt;for(let k=0;k<((r%4)+4)%4;k++)[x,y]=[100-y,x];return[x,y]}
+const FPT={};
+function fpt(type,i){const id=type+i;if(FPT[id])return FPT[id];const T=TYPES[type],f=T.f[i];let p;
+ if(T.p&&T.p[i])p=T.p[i];
+ else if(f.k==='cloister')p=[50,47];
+ else if(f.k==='city'){if(f.s.length===1)p=rp([50,12],f.s[0]);else{let x=0,y=0;f.s.forEach(s=>{const q=rp([50,22],s);x+=q[0];y+=q[1]});p=[x/f.s.length,y/f.s.length]}}
+ else if(f.k==='road'){if(f.s.length===1)p=rp([50,24],f.s[0]);else{const A=MID[f.s[0]],B=MID[f.s[1]];p=[0.25*A[0]+25+0.25*B[0],0.25*A[1]+25+0.25*B[1]]}}
+ else{let x=0,y=0;f.h.forEach(h=>{x+=HP[h][0];y+=HP[h][1]});x/=f.h.length;y/=f.h.length;
+  T.f.forEach(c=>{if(c.k!=='city')return;c.s.forEach(s=>{if(s===0)y=Math.max(y,30);if(s===1)x=Math.min(x,70);if(s===2)y=Math.min(y,70);if(s===3)x=Math.max(x,30)})});p=[x,y]}
+ return FPT[id]=p}
+const CAP='M0,0 L100,0 Q50,45 0,0Z',ADJ='M0,0 L100,0 L100,100 Q62,38 0,0Z',BAND='M0,0 Q50,30 100,0 L100,100 Q50,70 0,100Z',THREE='M0,0 L100,0 L100,100 Q50,55 0,100Z';
+function cityShape(sides){const S=new Set(sides),n=sides.length;let d,r=0;
+ if(n===4)return'<rect width="100" height="100" fill="#d9a46c" stroke="#7a5230" stroke-width="2"/>';
+ if(n===1){d=CAP;r=sides[0]}else if(n===3){const m=[0,1,2,3].find(x=>!S.has(x));d=THREE;r=(m+2)%4}
+ else if((sides[0]+2)%4===sides[1]){d=BAND;r=S.has(1)?0:1}else{d=ADJ;r=[0,1,2,3].find(x=>S.has(x)&&S.has((x+1)%4))}
+ return`<g transform="rotate(${r*90} 50 50)"><path d="${d}" fill="#d9a46c" stroke="#7a5230" stroke-width="2.5"/></g>`}
+const ART={};
+function tileArt(type){if(ART[type])return ART[type];const T=TYPES[type];let s='<rect width="100" height="100" fill="#86b84e"/>';
+ s+='<circle cx="20" cy="70" r="1.5" fill="#6d9a3c"/><circle cx="78" cy="30" r="1.5" fill="#6d9a3c"/><circle cx="62" cy="84" r="1.5" fill="#6d9a3c"/><circle cx="34" cy="38" r="1.5" fill="#6d9a3c"/>';
+ const hasCl=T.f.some(f=>f.k==='cloister');let ends=0;
+ T.f.forEach(f=>{if(f.k!=='road')return;let d;
+  if(f.s.length===2){const A=MID[f.s[0]],B=MID[f.s[1]];d=`M${A} Q50,50 ${B}`}else{ends++;const A=MID[f.s[0]];d=`M${A} L${hasCl?'50,62':'50,50'}`}
+  s+=`<path d="${d}" fill="none" stroke="#5d4037" stroke-width="11" stroke-linecap="butt"/><path d="${d}" fill="none" stroke="#f1e4c3" stroke-width="7"/>`});
+ T.f.forEach(f=>{if(f.k==='city')s+=cityShape(f.s)});
+ T.f.forEach((f,i)=>{if(f.k==='city'){const[x,y]=fpt(type,i);
+  for(let k=0;k<3;k++){const hx=x-14+k*11+(f.sh?-6:0),hy=y+(f.s.length===1?-4:8);s+=`<path d="M${hx-3},${hy} v-4 l3,-3 l3,3 v4z" fill="#b5651d" opacity=".55"/>`}
+  if(f.sh){const sx=x+(f.s.length===1?16:15),sy=y+(f.s.length===1?-3:-11);s+=`<path d="M${sx-6},${sy-6} H${sx+6} V${sy+1} Q${sx+6},${sy+7} ${sx},${sy+9} Q${sx-6},${sy+7} ${sx-6},${sy+1}Z" fill="#1565c0" stroke="#fff" stroke-width="1.6"/>`}}});
+ if(hasCl)s+='<rect x="36" y="36" width="28" height="24" fill="#f3e6cc" stroke="#5d4037" stroke-width="2"/><path d="M31,38 L50,22 L69,38Z" fill="#c62828" stroke="#5d4037" stroke-width="2"/><rect x="46" y="48" width="8" height="12" fill="#5d4037"/><path d="M50,14 v8 M47,17 h6" stroke="#5d4037" stroke-width="2"/>';
+ else if(ends>=3)s+='<rect x="42" y="42" width="16" height="16" fill="#f3e6cc" stroke="#5d4037" stroke-width="2"/><path d="M39,44 L50,35 L61,44Z" fill="#c62828" stroke="#5d4037" stroke-width="1.5"/>';
+ s+='<rect width="100" height="100" fill="none" stroke="#0004" stroke-width="1"/>';
+ return ART[type]=s}
+function meepleSVG(x,y,color,farmer,scale=1){return`<g transform="translate(${x},${y}) scale(${scale}) ${farmer?'rotate(90)':''}"><circle cx="0" cy="-7" r="4.2" fill="${color}" stroke="#000" stroke-width="1.4"/><path d="M-9,-1 Q0,-6 9,-1 L5.5,2.5 L7,10 H2 L0,5 L-2,10 H-7 L-5.5,2.5Z" fill="${color}" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/></g>`}
+function worldPt(fid){const t=st.tiles[st.fx[fid]],[x,y]=rp(fpt(t.type,st.lidx[fid]),t.r);return[t.x*100+x,t.y*100+y]}
+
+// ---------- View / Pan / Zoom ----------
+let view={x:-300,y:-250,w:700,h:500};
+function applyView(){const el=$('#board'),W=el.clientWidth||700,H=el.clientHeight||500;view.h=view.w*H/W;el.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)}
+function fitView(){if(!st.tiles.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;st.tiles.forEach(t=>{x0=Math.min(x0,t.x);y0=Math.min(y0,t.y);x1=Math.max(x1,t.x);y1=Math.max(y1,t.y)});
+ const el=$('#board'),ar=(el.clientHeight||500)/(el.clientWidth||700);x0-=1.5;y0-=1.5;x1+=2.5;y1+=2.5;
+ let w=(x1-x0)*100,h=(y1-y0)*100;if(h/w>ar)w=h/ar;w=clamp(w,400,8000);view.w=w;view.x=(x0+x1)/2*100-w/2;view.h=w*ar;view.y=(y0+y1)/2*100-view.h/2;applyView()}
+function zoomAt(f,cx,cy){const nw=clamp(view.w*f,200,9000),k=nw/view.w;view.x=cx-(cx-view.x)*k;view.y=cy-(cy-view.y)*k;view.w=nw;applyView()}
+function toWorld(ex,ey){const r=$('#board').getBoundingClientRect();return[view.x+(ex-r.left)/r.width*view.w,view.y+(ey-r.top)/r.height*view.h]}
+
+function render(){if(!HAS_DOM||!st)return;let s='';
+ for(const t of st.tiles)s+=`<g transform="translate(${t.x*100},${t.y*100})"><g transform="rotate(${t.r*90} 50 50)">${tileArt(t.type)}</g></g>`;
+ if(st.tiles[g.last]){const t=st.tiles[g.last];s+=`<rect x="${t.x*100+1.5}" y="${t.y*100+1.5}" width="97" height="97" fill="none" stroke="#ff7043" stroke-width="4"><title>Zuletzt gelegt</title></rect>`}
+ if(g.phase==='place'){for(const[k,rs]of g.valid){const[x,y]=k.split(',').map(Number);if(g.tent&&g.tent.x===x&&g.tent.y===y)continue;const ok=rs.includes(g.rot);
+   s+=`<rect class="cell" data-cell="${k}" x="${x*100+3}" y="${y*100+3}" width="94" height="94" rx="6" fill="${ok?'rgba(255,215,0,.35)':'rgba(255,255,255,.12)'}" stroke="${ok?'#ffd700':'#fff'}" stroke-width="3" stroke-dasharray="${ok?'':'7 6'}"><title>${ok?'Passt in aktueller Drehung':'Passt in anderer Drehung'}</title></rect>`}
+  if(g.tent){const{x,y,r}=g.tent;s+=`<g transform="translate(${x*100},${y*100})" opacity=".92"><g transform="rotate(${r*90} 50 50)">${tileArt(g.type)}</g></g><rect class="cell" data-cell="${key(x,y)}" x="${x*100}" y="${y*100}" width="100" height="100" fill="transparent" stroke="#ffd700" stroke-width="5"><title>Klicken oder R: nächste passende Drehung</title></rect>`}}
+ for(const m of st.placed){const[x,y]=worldPt(m.f);s+=meepleSVG(x,y,g.players[m.p].color,st.kind[m.f]==='field',1.15)}
+ if(g.phase==='meeple'){const t=st.tiles[g.last];g.mopts.forEach(i=>{const[x,y]=rp(fpt(t.type,i),t.r),k=TYPES[t.type].f[i].k;
+   s+=`<g class="mopt" data-m="${i}"><circle cx="${t.x*100+x}" cy="${t.y*100+y}" r="10" fill="#ffd700" stroke="#000" stroke-width="2"/><title>${MN[k]} auf ${KN[k]}</title></g>`})}
+ $('#layer').innerHTML=s;renderSide()}
+function floatScore(e){if(!HAS_DOM)return;const[x,y]=worldPt(e.fid),el=document.createElementNS('http://www.w3.org/2000/svg','text');
+ el.setAttribute('x',x);el.setAttribute('y',y);el.setAttribute('text-anchor','middle');el.setAttribute('class','float');el.textContent='+'+e.pts;
+ el.style.fill=e.holders.length===1?g.players[e.holders[0]].color:'#ffe14d';$('#fx').appendChild(el);setTimeout(()=>el.remove(),1900)}
+function renderSide(){
+ $('#players').innerHTML=g.players.map(p=>`<div class="pl ${p.id===g.cur&&!g.over?'cur':''}"><span class="dot" style="background:${p.color}"></span><div><b>${p.name}</b><div class="mee" title="Freie Gefolgsleute">${'♟'.repeat(st.free[p.id])}<span style="opacity:.3">${'♟'.repeat(7-st.free[p.id])}</span> ${st.free[p.id]}/7</div></div><span class="sc">${st.score[p.id]}</span></div>`).join('');
+ const cp=g.players[g.cur];
+ $('#curTile').innerHTML=g.type?`<g transform="rotate(${(g.tent?g.tent.r:g.rot)*90} 50 50)">${tileArt(g.type)}</g>`:'<rect width="100" height="100" fill="#ddd"/>';
+ $('#tileInfo').innerHTML=g.over?'<b>Spiel beendet</b>':g.type?`<b>${cp.bot?cp.name+' zieht':'Dein Plättchen'}</b><br><small>Drehung: ${(g.tent?g.tent.r:g.rot)*90}°</small>`:'<b>Gefolgsmann / Wertung</b>';
+ $('#remInfo').textContent=`Verbleibende Plättchen: ${st.deck.length}${g.discarded?' · aus dem Spiel: '+g.discarded:''}`;
+ let stt;if(g.over)stt='🏁 Spiel beendet';
+ else if(cp.bot)stt=`💻 ${cp.name} ist am Zug …`;
+ else if(g.phase==='place')stt=g.tent?'Prüfe die Lage – Klick aufs Plättchen dreht weiter. Dann „Legen“.':'Wähle ein gelb markiertes Feld (gestrichelt = passt in anderer Drehung)';
+ else if(g.phase==='meeple')stt='Setze einen Gefolgsmann (gelbe Punkte) oder verzichte';
+ else stt='…';$('#status').innerHTML=stt;
+ const B=[];const hum=!cp.bot&&!g.over;
+ const why={rot:!hum||g.phase!=='place'?'Nur beim Legen':'',ok:!hum||g.phase!=='place'?'Nur beim Legen':!g.tent?'Wähle zuerst ein Feld':'',none:!hum||g.phase!=='meeple'?'Nur nach dem Legen':''};
+ B.push(['rot','⟳ Drehen (R)',''],['ok','✓ Plättchen legen','pri'],['none','Kein Gefolgsmann','full']);
+ const c=$('#ctl');c.innerHTML='';B.forEach(([a,l,cl])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.className=cl;b.disabled=!!why[a];b.title=why[a]||l;b.onclick=()=>send({t:a});c.appendChild(b)})}
+function log(s){if(!HAS_DOM)return;const d=document.createElement('div');d.innerHTML=s;const L=$('#log');L.prepend(d);while(L.children.length>250)L.lastChild.remove()}
+const $=s=>document.querySelector(s);
+let inputR=null;
+function input(){return new Promise(r=>{inputR=r})}
+function send(a){if(inputR){const r=inputR;inputR=null;r(a)}}
+function openModal(html,btns){$('#mbody').innerHTML=html;const bt=$('#mbtns');bt.innerHTML='';
+ btns.forEach(([l,f],i)=>{const b=document.createElement('button');b.type='button';b.textContent=l;if(!i)b.className='pri';b.onclick=f;bt.appendChild(b)});$('#modal').hidden=false;const f=$('#mbtns button');if(f)f.focus()}
+function ask(html,btns){return new Promise(res=>openModal(html,btns.map(([l,v])=>[l,()=>{const o=typeof v==='function'?v():v;$('#modal').hidden=true;res(o)}])))}
+async function showFinal(res){const tot=g.players.map(p=>st.score[p.id]);const max=Math.max(...tot);const win=g.players.filter(p=>st.score[p.id]===max);
+ const rows=g.players.map(p=>{const b=res.br[p.id],before=st.score[p.id]-b.city-b.road-b.cloister-b.field;
+  return`<tr><td>${nm(p)}</td><td>${before}</td><td>${b.city}</td><td>${b.road}</td><td>${b.cloister}</td><td>${b.field}</td><td><b>${st.score[p.id]}</b></td></tr>`}).join('');
+ const r=await ask(`<h2>${win.length>1?'🤝 Gleichstand!':win[0].bot?'💻 '+win[0].name+' gewinnt':'🏆 Du hast gewonnen!'}</h2><table><tr><th>Spieler</th><th>Im Spiel</th><th>Städte</th><th>Straßen</th><th>Klöster</th><th>Wiesen</th><th>Gesamt</th></tr>${rows}</table><p><small>Spalten Städte bis Wiesen = Schlusswertung.</small></p>`,[['Neues Spiel',true],['Brett ansehen',false]]);
+ if(r)location.reload()}
+
+// ===================== Start =====================
+async function start(){
+ const el=$('#board');let ptrs=new Map(),moved=0,pinch=null;
+ el.addEventListener('wheel',e=>{e.preventDefault();const[cx,cy]=toWorld(e.clientX,e.clientY);zoomAt(e.deltaY>0?1.12:1/1.12,cx,cy)},{passive:false});
+ el.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ window.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const old=ptrs.get(e.pointerId),dx=e.clientX-old[0],dy=e.clientY-old[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  const r=el.getBoundingClientRect();
+  if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>5){el.classList.add('drag');view.x-=dx*view.w/r.width;view.y-=dy*view.h/r.height;applyView()}}
+  else if(ptrs.size===2){moved=99;const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch&&d>0){const[cx,cy]=toWorld((a[0]+b[0])/2,(a[1]+b[1])/2);zoomAt(pinch/d,cx,cy)}pinch=d}});
+ const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)el.classList.remove('drag')};
+ window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+ el.addEventListener('click',e=>{if(moved>5){moved=0;return}const c=e.target.closest('[data-cell]');if(c){const[x,y]=c.dataset.cell.split(',').map(Number);send({t:'cell',x,y});return}
+  const m=e.target.closest('[data-m]');if(m)send({t:'m',i:+m.dataset.m})});
+ window.addEventListener('keydown',e=>{if(!$('#modal').hidden)return;if(e.key==='r'||e.key==='R')send({t:'rot'});if(e.key==='Enter')send({t:'ok'})});
+ window.addEventListener('resize',applyView);
+ $('#zIn').onclick=()=>zoomAt(1/1.25,view.x+view.w/2,view.y+view.h/2);$('#zOut').onclick=()=>zoomAt(1.25,view.x+view.w/2,view.y+view.h/2);$('#zFit').onclick=fitView;
+ $('#speed').onchange=e=>{SPEED=+e.target.value};SPEED=+$('#speed').value;$('#newBtn').onclick=()=>location.reload();
+ newGame(1);applyView();fitView();render();
+ const n=await ask(`<h2>🏰 Carcassonne</h2><p>Grundspiel gegen den Computer – 72 Plättchen, 7 Gefolgsleute pro Spieler.</p>
+  <p>Gegner: <select id="cB">${[1,2,3,4].map(k=>`<option value="${k}" ${k===2?'selected':''}>${k} Computer</option>`).join('')}</select></p>
+  <p><small>Bedienung: Feld anklicken → Vorschau. Erneut klicken oder <b>R</b> dreht. „Legen“ (oder Enter) bestätigt. Danach Gefolgsmann auf einen gelben Punkt setzen.<br>Ziehen zum Verschieben, Mausrad/zwei Finger zum Zoomen.</small></p>`,[['Spiel starten',()=>+$('#cB').value]]);
+ newGame(n);$('#log').innerHTML='';log('Spiel gestartet – das Startplättchen liegt in der Mitte.');fitView();render();runGame()}
+if(HAS_DOM)start();
+</script>
+</body></html>

@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wizard">
+<meta name="theme-color" content="#0e0a2a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232a1f5c'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%23ffd54a' font-family='Arial' font-weight='bold'%3EZ%3C/text%3E%3C/svg%3E">
+<title>Wizard – gegen den Computer</title>
+<style>
+:root{--bg:#eceaf5;--panel:#fff;--text:#1d1b2e;--muted:#646079;--border:#d6d2e6;--accent:#5b3fd6;--warn:#d63a3a;--ok:#2e9d57;--gold:#f2b705;
+  --felt1:#3b2f7a;--felt2:#1f1747;--shadow:0 4px 14px rgba(20,15,60,.14)}
+@media (prefers-color-scheme:dark){:root{--bg:#100e1a;--panel:#1b1830;--text:#ebe8f7;--muted:#a19cbc;--border:#302b4d;--felt1:#2c2360;--felt2:#120e2b;--shadow:0 4px 18px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);
+  min-height:100vh;min-height:100dvh;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,select,input{font:inherit;touch-action:manipulation}
+button{min-height:44px;min-width:44px;border:none;border-radius:10px;padding:.4rem .85rem;background:var(--accent);color:#fff;font-weight:650;cursor:pointer}
+button.sec{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+select,input[type=text]{min-height:44px;font-size:16px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:.3rem .5rem}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent)}
+.hidden{display:none!important}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:calc(.3rem + env(safe-area-inset-top)) .6rem .3rem;background:var(--panel);border-bottom:1px solid var(--border)}
+header h1{margin:0;font-size:1.15rem;font-weight:900;letter-spacing:.06em;color:var(--accent)}
+#hInfo{color:var(--muted);font-weight:650;font-size:.88rem}
+.sp{flex:1}
+.menu{max-width:560px;margin:1rem auto;padding:1rem 1.1rem;background:var(--panel);border-radius:18px;box-shadow:var(--shadow)}
+.menu h2{margin:.2rem 0 .7rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:.8rem;margin:.5rem 0}
+.row label{font-weight:600}
+.row small{display:block;color:var(--muted);font-weight:400}
+.mact{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+#game{max-width:1100px;margin:0 auto;padding:.45rem;display:flex;flex-direction:column;gap:.45rem}
+.opps{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center}
+.opp{background:var(--panel);border:2px solid var(--border);border-radius:12px;padding:.3rem .5rem;min-width:96px;text-align:center;font-size:.8rem;position:relative}
+.opp.turn{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,183,5,.35)}
+.opp .nm{font-weight:800;font-size:.9rem}
+.opp .st{color:var(--muted)}
+.opp .nd{font-weight:700}
+.nd.ok{color:var(--ok)}.nd.bad{color:var(--warn)}
+.think{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);background:var(--gold);color:#222;font-size:.7rem;font-weight:800;border-radius:8px;padding:0 .4rem;white-space:nowrap}
+.bub{position:absolute;left:50%;top:-8px;transform:translate(-50%,-100%);background:#fff;color:#111;border-radius:10px;padding:.1rem .5rem;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.3);animation:bub 1.6s forwards;pointer-events:none;white-space:nowrap;z-index:3}
+@keyframes bub{0%{opacity:0;transform:translate(-50%,-70%)}15%,75%{opacity:1;transform:translate(-50%,-100%)}100%{opacity:0}}
+.table{background:radial-gradient(ellipse at center,var(--felt1),var(--felt2));color:#fff;border-radius:18px;padding:.55rem;display:grid;grid-template-columns:auto 1fr;gap:.6rem;align-items:center;box-shadow:inset 0 0 30px rgba(0,0,0,.4);--w:clamp(44px,11vw,66px)}
+.trumpbox{text-align:center;font-size:.75rem;font-weight:700}
+.trumpbox .tl{margin-top:.2rem;font-size:.85rem}
+.trick{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;min-height:calc(var(--w)*1.5 + 1.1rem);align-items:flex-start}
+.tc{display:flex;flex-direction:column;align-items:center;font-size:.72rem;gap:2px}
+.status{grid-column:1/-1;text-align:center;font-size:.85rem;font-weight:650;opacity:.95}
+.status .over{color:#ffb3b3}.status .under{color:#b3e5ff}
+.bar{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:.45rem .55rem;display:flex;flex-direction:column;gap:.35rem}
+.hint{font-weight:750}
+.mine{font-size:.88rem;color:var(--muted)}
+.mine b{color:var(--text)}
+.btns{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.bids{display:flex;flex-wrap:wrap;gap:.35rem}
+.bids button{min-width:52px;font-size:1.15rem}
+.bids button.forb{background:var(--border);color:var(--muted);text-decoration:line-through;text-decoration-thickness:3px}
+.q{background:var(--panel);color:var(--accent);border:1px solid var(--border);font-weight:900;padding:0}
+.ex{font-size:.86rem;background:rgba(91,63,214,.1);border-left:4px solid var(--accent);border-radius:8px;padding:.35rem .55rem}
+.ex.warn{background:rgba(214,58,58,.12);border-left-color:var(--warn)}
+.ex.tip{background:rgba(242,183,5,.16);border-left-color:var(--gold)}
+.hand{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.6rem 0 .3rem}
+.hrow{display:flex;justify-content:center;gap:4px}
+/* Karten */
+.card{width:var(--w);height:calc(var(--w)*1.5);border-radius:calc(var(--w)*.13);border:2px solid rgba(255,255,255,.9);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.3);flex:none;transition:transform .15s,filter .15s;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.card .cv{font-size:calc(var(--w)*.44);line-height:1}
+.card .cs{font-size:calc(var(--w)*.3);line-height:1.1}
+.card .cn{position:absolute;top:3%;left:8%;font-size:calc(var(--w)*.2)}
+.c0{background:linear-gradient(150deg,#ef5350,#b71c1c)}
+.c1{background:linear-gradient(150deg,#ffe066,#f0b400);color:#3d2c00;text-shadow:none}
+.c2{background:linear-gradient(150deg,#5cc767,#1f7a32)}
+.c3{background:linear-gradient(150deg,#4f8ff0,#1946a8)}
+.cz{background:linear-gradient(150deg,#8e6cff,#2d1a7a);color:#ffd54a}
+.cn0{background:linear-gradient(150deg,#c9ccd3,#7d838f);color:#fff}
+.card.back{background:repeating-linear-gradient(45deg,#3b2f7a 0 6px,#4b3d96 6px 12px)}
+.card.empty{background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.4);box-shadow:none}
+.card.play{cursor:pointer}
+.card.dis{filter:grayscale(.7) brightness(.65)}
+.card.sel{transform:translateY(-14px);box-shadow:0 0 0 3px var(--gold),0 8px 16px rgba(0,0,0,.35)}
+.card.win{box-shadow:0 0 0 3px var(--gold),0 0 16px var(--gold)}
+.card.istrump::after{content:"T";position:absolute;bottom:3%;right:8%;font-size:calc(var(--w)*.18);color:#fff;background:rgba(0,0,0,.35);border-radius:4px;padding:0 3px;text-shadow:none}
+.fx{animation:fx .35s ease}
+@keyframes fx{from{transform:translateY(-40px) scale(.7);opacity:.2}}
+.fxbid{animation:pop .4s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:none}}
+details.log{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:.3rem .6rem}
+details.log summary{min-height:40px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details.log ul{list-style:none;margin:0;padding:0;max-height:30vh;overflow:auto;font-size:.8rem;-webkit-overflow-scrolling:touch}
+details.log li{padding:.22rem 0;border-bottom:1px solid var(--border)}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(5,4,15,.62);display:flex;align-items:center;justify-content:center;
+  padding:calc(.6rem + env(safe-area-inset-top)) calc(.6rem + env(safe-area-inset-right)) calc(.6rem + env(safe-area-inset-bottom)) calc(.6rem + env(safe-area-inset-left))}
+.modal{background:var(--panel);color:var(--text);border-radius:16px;padding:1rem 1.1rem;width:100%;max-width:680px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.modal h2{margin:.1rem 0 .6rem}
+.modal .act{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;margin-top:.9rem}
+.scx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.st{width:100%;border-collapse:collapse;font-size:.86rem}
+table.st th,table.st td{padding:.32rem .4rem;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
+table.st th:first-child,table.st td:first-child{text-align:left}
+table.st td.hitc{color:var(--ok);font-weight:800}
+table.st td.missc{color:var(--warn);font-weight:800}
+table.st tr.tot td{font-weight:900;border-top:2px solid var(--border)}
+.rules{-webkit-user-select:text;user-select:text;line-height:1.5}
+.rules h3{margin:1.1rem 0 .3rem;border-top:1px solid var(--border);padding-top:.5rem}
+.rules .toc{display:flex;flex-wrap:wrap;gap:.3rem}
+.rules .box{background:rgba(91,63,214,.1);border-radius:10px;padding:.45rem .6rem;margin:.4rem 0}
+.mini{display:inline-flex;vertical-align:middle;--w:30px;gap:3px}
+.toast{position:fixed;left:50%;top:calc(3.6rem + env(safe-area-inset-top));transform:translateX(-50%);z-index:80;background:#2a2545;color:#fff;padding:.55rem 1rem;border-radius:12px;font-weight:700;max-width:92vw;text-align:center;animation:toast 2.8s forwards}
+@keyframes toast{0%{opacity:0}8%,82%{opacity:1}100%{opacity:0}}
+@media (max-width:600px){
+  header h1{font-size:1rem}
+  header button{padding:.2rem .45rem;font-size:.8rem;min-width:40px}
+  #hInfo{font-size:.78rem}
+  .opp{min-width:0;flex:1 1 30%;font-size:.74rem;padding:.25rem .3rem}
+  .table{grid-template-columns:1fr;--w:clamp(40px,12.5vw,60px)}
+  .trumpbox{display:flex;gap:.5rem;align-items:center;justify-content:center;--w:34px}
+}
+@media (max-height:500px) and (orientation:landscape){ .table{--w:clamp(34px,9vh,50px)} }
+@media (prefers-reduced-motion:reduce){.fx,.fxbid,.bub{animation:none}}
+/* ================= MAGISCHES DESIGN ================= */
+:root,:root:not([data-x]){
+  --bg:#0b0820;--panel:rgba(28,20,64,.62);--text:#f1ecff;--muted:#b7aedc;--border:rgba(200,170,255,.22);
+  --accent:#7b4dff;--gold:#f5c65a;--ok:#5fe3a1;--warn:#ff7b8a;
+  --felt1:#2a1b6e;--felt2:#0d0828;--shadow:0 8px 30px rgba(0,0,0,.55);
+  --serif:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  color-scheme:dark;
+}
+html{background:#07051a}
+body{
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%,rgba(123,77,255,.38),transparent 70%),
+    radial-gradient(ellipse 60% 50% at 95% 100%,rgba(39,180,200,.16),transparent 70%),
+    radial-gradient(ellipse 60% 50% at 0% 85%,rgba(200,60,160,.16),transparent 70%),
+    linear-gradient(180deg,#0e0a2a 0%,#0a0720 55%,#07051a 100%);
+  background-attachment:fixed;color:var(--text);position:relative;overflow-x:hidden;
+}
+/* Sternenhimmel (zwei Ebenen, funkelnd) */
+.sky,.sky2,.moon,.motes{position:fixed;inset:0;pointer-events:none;z-index:0}
+.sky{background-image:
+  radial-gradient(1px 1px at 7% 12%,#fff,transparent),radial-gradient(1px 1px at 23% 38%,#cfc6ff,transparent),
+  radial-gradient(1.4px 1.4px at 41% 8%,#fff,transparent),radial-gradient(1px 1px at 58% 27%,#fff,transparent),
+  radial-gradient(1.2px 1.2px at 76% 15%,#ffe9b0,transparent),radial-gradient(1px 1px at 89% 44%,#fff,transparent),
+  radial-gradient(1px 1px at 14% 63%,#fff,transparent),radial-gradient(1.3px 1.3px at 33% 81%,#d9d0ff,transparent),
+  radial-gradient(1px 1px at 52% 58%,#fff,transparent),radial-gradient(1px 1px at 67% 74%,#fff,transparent),
+  radial-gradient(1.5px 1.5px at 84% 88%,#fff,transparent),radial-gradient(1px 1px at 96% 6%,#fff,transparent),
+  radial-gradient(1px 1px at 3% 93%,#fff,transparent),radial-gradient(1.2px 1.2px at 47% 95%,#ffe9b0,transparent);
+  background-size:520px 520px;opacity:.75;animation:twinkle 6s ease-in-out infinite alternate}
+.sky2{background-image:
+  radial-gradient(1.8px 1.8px at 18% 22%,#fff,transparent),radial-gradient(1.6px 1.6px at 62% 9%,#fff4cf,transparent),
+  radial-gradient(1.8px 1.8px at 81% 61%,#fff,transparent),radial-gradient(1.5px 1.5px at 29% 71%,#e3dbff,transparent),
+  radial-gradient(1.7px 1.7px at 50% 40%,#fff,transparent);
+  background-size:780px 780px;animation:twinkle 4.2s ease-in-out infinite alternate-reverse}
+@keyframes twinkle{from{opacity:.35}to{opacity:1}}
+.moon{inset:auto;top:calc(56px + env(safe-area-inset-top));right:6vw;width:clamp(56px,9vw,110px);height:clamp(56px,9vw,110px);border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fffbe8 0%,#f3e3a8 45%,#caa95a 100%);
+  box-shadow:0 0 40px 10px rgba(255,226,140,.28),0 0 120px 40px rgba(160,120,255,.15);opacity:.85}
+.moon::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 70% 30%,transparent 46%,rgba(11,8,32,.55) 47%),radial-gradient(circle at 40% 65%,rgba(150,120,60,.25) 0 8%,transparent 9%),radial-gradient(circle at 62% 70%,rgba(150,120,60,.2) 0 5%,transparent 6%)}
+.motes span{position:absolute;bottom:-20px;width:4px;height:4px;border-radius:50%;background:#ffe08a;box-shadow:0 0 8px 2px rgba(255,214,110,.8);opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}100%{transform:translate(var(--dx,30px),-105vh);opacity:0}}
+header,#menu,#game,.overlay{position:relative;z-index:1}
+.overlay{position:fixed;z-index:50}
+
+/* Kopfzeile */
+header{background:linear-gradient(180deg,rgba(20,13,52,.92),rgba(20,13,52,.7));border-bottom:1px solid rgba(245,198,90,.28);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 24px rgba(0,0,0,.4)}
+header h1{font-family:var(--serif);font-weight:700;letter-spacing:.32em;font-size:1.35rem;
+  background:linear-gradient(90deg,#f8e3a0,#f5c65a 40%,#fff2c4 55%,#d9a53a);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 18px rgba(245,198,90,.35)}
+header h1::before{content:"✦ ";-webkit-text-fill-color:#f5c65a}
+#hInfo{color:var(--muted);font-family:var(--serif);font-style:italic}
+
+/* Buttons */
+button{background:linear-gradient(180deg,#8c5cff,#5a2fd6);border:1px solid rgba(255,220,140,.35);
+  box-shadow:0 0 0 1px rgba(0,0,0,.2),0 4px 14px rgba(110,60,255,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .12s,box-shadow .2s,filter .2s}
+button:hover:not(:disabled){filter:brightness(1.12);box-shadow:0 0 18px rgba(170,120,255,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+button:active:not(:disabled){transform:translateY(1px)}
+button.sec,.q{background:rgba(40,28,90,.55);color:var(--text);border:1px solid var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.q{color:var(--gold)}
+select,input[type=text]{background:rgba(15,10,40,.7);color:var(--text);border:1px solid var(--border)}
+select option{background:#1a1240}
+
+/* Glas-Panels */
+.menu,.bar,.opp,details.log,.modal{background:var(--panel);border:1px solid var(--border);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.06)}
+.menu{position:relative;margin-top:2.2rem;padding:1.4rem 1.3rem 1.2rem;border-radius:22px;border-color:rgba(245,198,90,.3)}
+.menu::before{content:"✦";position:absolute;top:-28px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff4cf;
+  background:radial-gradient(circle,#9a6bff,#3a1d9a);box-shadow:0 0 30px rgba(160,110,255,.8),0 0 0 2px rgba(245,198,90,.6)}
+.menu h2,.modal h2,.rules h3{font-family:var(--serif);color:#f8e3a0;letter-spacing:.03em}
+.menu h2{text-align:center;font-size:1.6rem;margin-top:.6rem}
+.row{padding:.25rem 0;border-bottom:1px dashed rgba(200,170,255,.12)}
+.modal{background:linear-gradient(180deg,rgba(36,24,84,.96),rgba(20,13,52,.97));border-color:rgba(245,198,90,.35)}
+.overlay{background:radial-gradient(ellipse at center,rgba(40,20,90,.55),rgba(3,2,12,.8))}
+
+/* Gegner */
+.opp{border-radius:14px;padding:.4rem .6rem}
+.opp .nm{font-family:var(--serif);font-size:.98rem;color:#fff2c4}
+.opp .nm::before{content:"☾ ";color:var(--gold);opacity:.8}
+.opp.turn{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,198,90,.45),0 0 24px rgba(245,198,90,.35),var(--shadow);animation:aura 1.6s ease-in-out infinite}
+@keyframes aura{50%{box-shadow:0 0 0 2px rgba(245,198,90,.7),0 0 36px rgba(245,198,90,.55),var(--shadow)}}
+.think{background:linear-gradient(90deg,#f5c65a,#ffe9a8);box-shadow:0 0 12px rgba(245,198,90,.8)}
+.bub{background:linear-gradient(180deg,#fff7dc,#f5d98a);color:#3a2700;font-family:var(--serif);box-shadow:0 0 18px rgba(245,198,90,.7)}
+
+/* Spieltisch: magischer Zirkel */
+.table{position:relative;overflow:hidden;border-radius:24px;padding:.8rem;border:1px solid rgba(245,198,90,.35);
+  background:radial-gradient(ellipse at 50% 45%,#3a248f 0%,#22145e 45%,#0e0830 100%);
+  box-shadow:inset 0 0 60px rgba(0,0,0,.65),0 0 40px rgba(120,70,255,.25),var(--shadow)}
+.table::before{content:"";position:absolute;left:50%;top:50%;width:min(88%,520px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(circle,transparent 62%,rgba(245,198,90,.22) 62.5%,transparent 63.5%),
+    radial-gradient(circle,transparent 70%,rgba(245,198,90,.14) 70.5%,transparent 71.5%),
+    repeating-conic-gradient(from 0deg,rgba(245,198,90,.16) 0 1deg,transparent 1deg 30deg);
+  -webkit-mask:radial-gradient(circle,transparent 55%,#000 56%,#000 72%,transparent 73%);mask:radial-gradient(circle,transparent 55%,#000 56%,#000 72%,transparent 73%);
+  animation:spin 90s linear infinite;opacity:.9}
+.table::after{content:"✧ · ✦ · ✧ · ☾ · ✧ · ✦ · ✧";position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:.7rem;letter-spacing:.6em;color:rgba(245,198,90,.28);pointer-events:none}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.trumpbox,.trick,.status{position:relative;z-index:1}
+.trumpbox{background:rgba(10,6,30,.45);border:1px solid rgba(245,198,90,.3);border-radius:14px;padding:.45rem .5rem;box-shadow:0 0 18px rgba(245,198,90,.15)}
+.trumpbox .tl{font-family:var(--serif);color:#f8e3a0}
+.status{font-family:var(--serif);font-style:italic;background:rgba(10,6,30,.4);border-radius:999px;padding:.2rem .8rem;justify-self:center;margin-bottom:.9rem}
+.status .over{color:#ffb0bf}.status .under{color:#9fe7ff}
+.tc{color:#e8deff;text-shadow:0 1px 3px #000}
+
+/* Leiste */
+.hint{font-family:var(--serif);font-size:1.02rem;color:#fff2c4}
+.mine b{color:#fff}
+.bids button{font-family:var(--serif);border-radius:50%;width:54px;height:54px;padding:0;font-size:1.25rem;
+  background:radial-gradient(circle at 35% 30%,#a27bff,#4a22b8 70%);box-shadow:0 0 14px rgba(140,90,255,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+.bids button.forb{background:rgba(60,50,90,.5);color:#8b82ad;box-shadow:none;border-color:rgba(255,123,138,.5);position:relative}
+.bids button.forb::after{content:"";position:absolute;inset:8px;border:2px solid rgba(255,123,138,.7);border-radius:50%;
+  background:linear-gradient(45deg,transparent 46%,rgba(255,123,138,.8) 47% 53%,transparent 54%)}
+.ex{background:rgba(123,77,255,.14);border-left-color:#9a6bff}
+.ex.warn{background:rgba(255,90,110,.12);border-left-color:var(--warn)}
+.ex.tip{background:rgba(245,198,90,.12);border-left-color:var(--gold)}
+details.log{border-radius:14px}
+details.log li{border-bottom-color:rgba(200,170,255,.12)}
+table.st th{color:#f8e3a0;font-family:var(--serif)}
+table.st th,table.st td{border-bottom-color:rgba(200,170,255,.15)}
+.rules .box{background:rgba(123,77,255,.16);border:1px solid rgba(200,170,255,.2)}
+.toast{background:linear-gradient(180deg,#3b2392,#24145e);border:1px solid rgba(245,198,90,.45);box-shadow:0 0 24px rgba(140,90,255,.6)}
+
+/* Hand */
+.hand{position:relative;padding-top:.9rem}
+.hand::before{content:"";position:absolute;left:10%;right:10%;bottom:0;height:40%;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(140,90,255,.35),transparent 70%);filter:blur(10px);pointer-events:none}
+.hrow{position:relative}
+
+/* ===== Karten ===== */
+.card{border-radius:calc(var(--w)*.14);border:none;overflow:hidden;isolation:isolate;
+  box-shadow:0 0 0 1.5px rgba(255,236,180,.85),0 0 0 calc(var(--w)*.05) rgba(0,0,0,.18) inset,0 6px 14px rgba(0,0,0,.5);
+  font-family:var(--serif);transition:transform .18s,box-shadow .2s,filter .2s}
+.card::before{content:"";position:absolute;inset:calc(var(--w)*.06);border-radius:calc(var(--w)*.09);border:1px solid rgba(255,255,255,.55);pointer-events:none;z-index:-1}
+.card .cs{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--w)*.95);opacity:.16;z-index:-1;line-height:1}
+.card .cv{font-size:calc(var(--w)*.5);text-shadow:0 2px 4px rgba(0,0,0,.45)}
+.card .cn{top:5%;left:11%;font-size:calc(var(--w)*.2);opacity:.95}
+.card::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 60%);transform:translateX(-120%);transition:transform .6s}
+.card.play:hover::after,.card.sel::after{transform:translateX(120%)}
+.c0{background:radial-gradient(circle at 30% 20%,#ff8a7a,#d8323b 45%,#7a0f22 100%)}
+.c1{background:radial-gradient(circle at 30% 20%,#fff3b0,#f1bd2c 45%,#9c6a08 100%);color:#3a2500}
+.c1 .cv{text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.c2{background:radial-gradient(circle at 30% 20%,#9cf0a8,#2fae5c 45%,#0b5a34 100%)}
+.c3{background:radial-gradient(circle at 30% 20%,#9cc8ff,#3a7ae8 45%,#13307e 100%)}
+.cz{background:
+    radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),radial-gradient(1.4px 1.4px at 80% 70%,#fff,transparent),radial-gradient(1px 1px at 30% 80%,#fff,transparent),
+    radial-gradient(circle at 50% 40%,#b48cff 0%,#5b2bd6 40%,#1a0b55 100%);color:#ffe28a;
+  box-shadow:0 0 0 1.5px #f5c65a,0 0 16px rgba(180,130,255,.8),0 6px 14px rgba(0,0,0,.5)}
+.cz .cv{font-size:calc(var(--w)*.34);letter-spacing:.05em}
+.cz .cs{opacity:.95;font-size:calc(var(--w)*.55);color:#fff2c4;text-shadow:0 0 12px #ffd76a,0 0 24px #b48cff;align-items:flex-start;padding-top:18%;animation:glint 2.4s ease-in-out infinite}
+.cz .cv{position:absolute;bottom:14%;font-size:calc(var(--w)*.16);letter-spacing:.14em}
+@keyframes glint{50%{transform:scale(1.12) rotate(15deg);filter:brightness(1.3)}}
+.cn0{background:radial-gradient(circle at 30% 20%,#ffffff,#cfd2de 50%,#7d8299 100%);color:#3b3560}
+.cn0 .cs{opacity:.55;font-size:calc(var(--w)*.5);color:#6b5fb0;align-items:flex-start;padding-top:20%}
+.cn0 .cv{position:absolute;bottom:14%;font-size:calc(var(--w)*.16);letter-spacing:.14em;text-shadow:none}
+.card.back{background:
+    radial-gradient(circle at 50% 50%,transparent 22%,rgba(245,198,90,.55) 23% 25%,transparent 26%),
+    conic-gradient(from 45deg,rgba(245,198,90,.25) 0 25%,transparent 0 50%,rgba(245,198,90,.25) 0 75%,transparent 0) 0 0/calc(var(--w)*.28) calc(var(--w)*.28),
+    linear-gradient(160deg,#3b2392,#160b45)}
+.card.empty{background:rgba(255,255,255,.04);box-shadow:0 0 0 1.5px rgba(245,198,90,.35) inset}
+.card.empty::before{border-style:dashed;border-color:rgba(245,198,90,.3)}
+.card.istrump{box-shadow:0 0 0 2px #f5c65a,0 0 14px rgba(245,198,90,.75),0 6px 14px rgba(0,0,0,.5)}
+.card.istrump::after{content:"✦";transform:none;background:none;top:auto;left:auto;inset:auto 7% 4% auto;color:#fff4cf;font-size:calc(var(--w)*.2);text-shadow:0 0 6px #f5c65a;padding:0}
+.card.dis{filter:grayscale(.85) brightness(.45)}
+.card.play:not(.dis):hover{transform:translateY(-6px) rotate(-1deg)}
+.card.sel{transform:translateY(-18px) scale(1.04);box-shadow:0 0 0 2px #fff2c4,0 0 24px 4px rgba(245,198,90,.75),0 12px 22px rgba(0,0,0,.5)}
+.card.win{animation:winglow 1s ease-in-out infinite;box-shadow:0 0 0 2px #fff2c4,0 0 28px 8px rgba(245,198,90,.85)}
+@keyframes winglow{50%{box-shadow:0 0 0 3px #fff,0 0 44px 14px rgba(255,220,120,.95)}}
+.fx{animation:conj .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes conj{0%{transform:translateY(-50px) scale(.4) rotate(-25deg);opacity:0;filter:brightness(3) blur(2px)}60%{filter:brightness(1.6)}100%{transform:none;opacity:1;filter:none}}
+.trick .tc{animation:none}
+.hand .hrow .card{margin:0 1px}
+
+@media (max-width:600px){
+  header h1{font-size:1.05rem;letter-spacing:.2em}
+  .moon{width:48px;height:48px;right:4vw;opacity:.6}
+  .bids button{width:48px;height:48px}
+}
+/* ===== Größere Spielfläche ===== */
+#game{max-width:none;width:100%;padding:.5rem clamp(.4rem,1.5vw,1.4rem);gap:.55rem}
+.table{--w:clamp(52px,min(8vw,12.5vh),118px);padding:clamp(.8rem,2vw,1.6rem);gap:clamp(.6rem,2vw,2rem);min-height:clamp(220px,34vh,460px)}
+.table::before{width:min(80%,900px)}
+.trick{min-height:calc(var(--w)*1.6 + 1.4rem);gap:clamp(.4rem,1.2vw,1.1rem);align-items:center}
+.tc{font-size:clamp(.72rem,1vw,.95rem)}
+.trumpbox{--w:clamp(48px,min(6.5vw,10vh),96px);padding:.6rem .8rem}
+.trumpbox .tl{font-size:clamp(.85rem,1.1vw,1.05rem)}
+.status{font-size:clamp(.85rem,1.1vw,1.05rem)}
+.opps{gap:clamp(.35rem,1vw,.8rem)}
+.opp{min-width:clamp(96px,12vw,190px);font-size:clamp(.8rem,.95vw,.95rem);padding:.45rem .8rem}
+.opp .nm{font-size:clamp(.95rem,1.15vw,1.15rem)}
+.hand{padding:1rem 0 .4rem}
+.hint{font-size:clamp(1rem,1.2vw,1.2rem)}
+@media (min-width:1100px){
+  #game{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,24vw);grid-template-areas:"opps side" "table side" "hand side";grid-template-rows:auto auto 1fr;align-items:start}
+  #opps{grid-area:opps}#game>.table{grid-area:table}#hand{grid-area:hand}#game>.side{grid-area:side;position:sticky;top:.5rem}
+  details.log[open] ul{max-height:40vh}
+}
+@media (max-width:600px){.table{grid-template-columns:1fr;--w:clamp(44px,13.5vw,68px)}.trumpbox{--w:38px}}
+.side{display:flex;flex-direction:column;gap:.55rem;min-width:0}
+/* Musik */
+#mus{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;max-width:100%}
+#mus select{min-height:38px;padding:.15rem .4rem;font-size:.9rem;max-width:200px}
+#mus input[type=range]{width:90px;accent-color:#f5c65a}
+#mus button{min-height:38px;min-width:38px;padding:0 .5rem}
+#mnow,#mhint{width:100%;font-size:.75rem;text-align:right}
+#mnow{color:#f5c65a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mnow:empty{display:none}
+#mhint{color:#ffe08a}
+@media (max-width:600px){#mus{order:5;width:100%;justify-content:flex-end}#mus select{flex:1;max-width:none}#mus input[type=range]{width:70px}}
+@media (prefers-reduced-motion:reduce){
+  .sky,.sky2,.table::before,.opp.turn,.cz .cs,.card.win,.motes span{animation:none!important}
+}
+
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div><div class="sky2" aria-hidden="true"></div><div class="moon" aria-hidden="true"></div><div class="motes" aria-hidden="true"><span style="left:6%;animation-duration:14s;animation-delay:0s;--dx:40px"></span><span style="left:18%;animation-duration:19s;animation-delay:5s;--dx:-30px"></span><span style="left:31%;animation-duration:16s;animation-delay:9s;--dx:25px"></span><span style="left:47%;animation-duration:22s;animation-delay:2s;--dx:-45px"></span><span style="left:59%;animation-duration:17s;animation-delay:12s;--dx:35px"></span><span style="left:72%;animation-duration:20s;animation-delay:6s;--dx:-20px"></span><span style="left:85%;animation-duration:15s;animation-delay:3s;--dx:30px"></span><span style="left:94%;animation-duration:24s;animation-delay:10s;--dx:-40px"></span><span style="left:39%;animation-duration:26s;animation-delay:15s;--dx:20px"></span><span style="left:66%;animation-duration:18s;animation-delay:8s;--dx:-35px"></span></div>
+<header>
+  <h1>WIZARD</h1><span id="hInfo"></span><span class="sp"></span>
+  <div id="mus"><select id="music" aria-label="Hintergrundmusik"><option value="off">🔇 Musik aus</option><option value="magisch">✨ Magisch</option><option value="mystisch">🌙 Mystisch</option><option value="eigene">📁 Eigene Musik (0)</option></select>
+    <input type="range" id="mvol" min="0" max="100" value="50" aria-label="Lautstärke"><button type="button" class="sec" id="madd" title="Eigene Musik hinzufügen" aria-label="Eigene Musik hinzufügen">＋</button><button type="button" class="sec" id="mlist" title="Eigene Titel verwalten" aria-label="Eigene Titel verwalten">☰</button><button type="button" class="sec hidden" id="mnext" title="Nächster Titel" aria-label="Nächster Titel">⏭</button>
+    <small id="mnow"></small><small id="mhint" class="hidden">Tippe irgendwo, um die Musik zu starten</small><input type="file" id="mfile" accept="audio/*" multiple hidden></div>
+  <button type="button" class="sec" id="bHelp">Hilfe: an</button>
+  <button type="button" class="sec" id="bRules">Regeln</button>
+  <button type="button" class="sec" id="bTable">Block</button>
+  <button type="button" class="sec" id="bMenu">Menü</button>
+</header>
+
+<section id="menu" class="menu">
+  <h2>Neues Spiel</h2>
+  <div class="row"><label for="mName">Dein Name</label><input type="text" id="mName" maxlength="12" value="Du" autocomplete="off"></div>
+  <div class="row"><label for="mN">Spieler insgesamt</label><select id="mN"><option value="3">3 (20 Runden)</option><option value="4" selected>4 (15 Runden)</option><option value="5">5 (12 Runden)</option><option value="6">6 (10 Runden)</option></select></div>
+  <div class="row"><label for="mDiff">KI-Stärke</label><select id="mDiff"><option value="easy">Leicht</option><option value="medium">Mittel</option><option value="profi" selected>Profi</option></select></div>
+  <div class="row"><label for="mSpeed">Tempo</label><select id="mSpeed"><option value="normal" selected>Normal</option><option value="fast">Schnell</option><option value="instant">Sofort</option></select></div>
+  <div class="row"><label for="mRule">Ansagen dürfen nicht aufgehen<small>Summe der Ansagen ≠ Stichzahl</small></label><input type="checkbox" id="mRule" checked></div>
+  <div class="row"><label for="mHelp">Hilfemodus</label><input type="checkbox" id="mHelp" checked></div>
+  <div class="mact">
+    <button type="button" id="bStart">Spiel starten</button>
+    <button type="button" class="sec hidden" id="bResume">Fortsetzen</button>
+    <button type="button" class="sec" id="bRules2">Regeln lesen</button>
+  </div>
+</section>
+
+<div id="game" class="hidden">
+  <div class="opps" id="opps"></div>
+  <div class="table">
+    <div class="trumpbox" id="trumpbox"></div>
+    <div class="trick" id="trick"></div>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="hand" id="hand"></div>
+  <div class="side">
+  <div class="bar">
+    <div class="hint" id="hint" aria-live="polite"></div>
+    <div class="mine" id="mine"></div>
+    <div class="btns" id="btns"></div>
+    <div id="exp"></div>
+  </div>
+  <details class="log"><summary>Ereignisprotokoll</summary><ul id="log"></ul></details>
+  </div>
+</div>
+
+<div id="overlay" class="overlay hidden"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+<script>
+'use strict';
+/* =========================================================
+   TEIL 1 – REGELN
+   Karten als Zahlen 0..59: 0–51 Farbkarten (Farbe = c/13, Wert = c%13+1),
+   52–55 Zauberer, 56–59 Narren
+   ========================================================= */
+var COLORS=['Rot','Gelb','Grün','Blau'];
+var SYM=['▲','●','■','◆'];
+var WZ=4, NA=5;
+function suit(c){ return c<52?Math.floor(c/13):(c<56?WZ:NA); }
+function val(c){ return c<52?c%13+1:0; }
+function cardName(c){ var s=suit(c); return s===WZ?'Zauberer':s===NA?'Narr':COLORS[s]+' '+val(c); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function newDeck(){ var d=[]; for(var i=0;i<60;i++) d.push(i); return shuffle(d); }
+
+/* Bedienfarbe: erste Farbkarte; ein vorher gespielter Zauberer macht alles frei.
+   -1 = frei (Zauberer), -2 = noch keine Farbe (leer oder nur Narren) */
+function leadSuit(trick){
+  for(var i=0;i<trick.length;i++){ var s=suit(trick[i][1]); if(s===WZ) return -1; if(s<4) return s; }
+  return -2;
+}
+function legalCards(hand,trick){
+  var ls=leadSuit(trick);
+  if(ls<0) return hand.slice();
+  var has=false; for(var i=0;i<hand.length;i++) if(suit(hand[i])===ls){ has=true; break; }
+  if(!has) return hand.slice();
+  return hand.filter(function(c){ var s=suit(c); return s===ls||s>=4; });
+}
+/* Index der Gewinnerkarte im Stich */
+function trickWinner(trick,trump){
+  var i;
+  for(i=0;i<trick.length;i++) if(suit(trick[i][1])===WZ) return i;
+  var ls=leadSuit(trick), best=-1, bv=-1;
+  for(i=0;i<trick.length;i++){
+    var c=trick[i][1], s=suit(c), sc= s===NA?-1 : s===trump?100+val(c) : s===ls?val(c) : -1;
+    if(sc>bv){ bv=sc; best=i; }
+  }
+  return best<0?0:best;           // nur Narren: der erste Narr gewinnt
+}
+/* ZENTRALE Funktion für erlaubte Ansagen – genutzt von Mensch, Bots und Tipp.
+   st braucht: n (Stiche der Runde), nP, rule (Sonderregel an/aus), bids (null = noch offen) */
+function allowedBids(st,p){
+  var made=0,sum=0,i;
+  for(i=0;i<st.nP;i++) if(i!==p&&st.bids[i]!==null&&st.bids[i]!==undefined){ made++; sum+=st.bids[i]; }
+  var forb=-1;
+  if(st.rule&&made===st.nP-1){ var x=st.n-sum; if(x>=0&&x<=st.n) forb=x; }
+  var list=[]; for(i=0;i<=st.n;i++) if(i!==forb) list.push(i);
+  return {list:list,forbidden:forb,sum:sum};
+}
+function isBidAllowed(st,p,b){ return allowedBids(st,p).list.indexOf(b)>=0; }
+function scoreRound(bid,t){ return bid===t?20+10*t:-10*Math.abs(bid-t); }
+
+/* Spielt eine Karte in einem (Simulations-)Zustand g und löst volle Stiche auf */
+function playIn(g,p,c){
+  var h=g.hands[p], k=h.indexOf(c); if(k>=0) h.splice(k,1);
+  g.trick.push([p,c]); g.turn=(p+1)%g.nP;
+  if(g.trick.length===g.nP){ var w=g.trick[trickWinner(g.trick,g.trump)][0]; g.taken[w]++; g.trick=[]; g.turn=w; }
+}
+
+/* =========================================================
+   TEIL 1 – KI
+   ========================================================= */
+var AI={};
+function now(){ return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now(); }
+
+/* Stichwahrscheinlichkeit einer einzelnen Karte (für Ansage Mittel und Tipp-Begründung) */
+AI.cardProb=function(c,trump,nP,n){
+  var s=suit(c),v=val(c);
+  if(s===WZ) return 0.97;
+  if(s===NA) return 0;
+  var p;
+  if(s===trump) p=Math.min(0.95,Math.max(0.03,(v-4)/10));
+  else{
+    p= v===13?0.72: v===12?0.42: v===11?0.18: 0;
+    if(trump<0) p*=1.2;
+    p*=Math.pow(0.88,nP-3);
+    if(n>=8) p*=0.8;
+  }
+  return Math.min(0.95,p);
+};
+AI.estimate=function(hand,trump,nP,n){
+  var e=0,tr=0;
+  hand.forEach(function(c){ e+=AI.cardProb(c,trump,nP,n); if(suit(c)===trump) tr++; });
+  var avg=n*13/52;                               // erwartete Trümpfe pro Hand
+  if(trump>=0&&tr>avg+1) e+=0.35*(tr-avg-1);     // lange Trumpffarbe: auch kleine Trümpfe stechen
+  return Math.min(n,e);
+};
+AI.nearestAllowed=function(x,list){
+  var best=list[0],bd=1e9;
+  list.forEach(function(b){ var d=Math.abs(b-x)+(b>x?0.001:0); if(d<bd){ bd=d; best=b; } });
+  return best;
+};
+AI.chooseTrump=function(hand){
+  var best=0,bs=-1;
+  for(var s=0;s<4;s++){ var sc=0; hand.forEach(function(c){ if(suit(c)===s) sc+=3+val(c)/2; }); if(sc>bs){ bs=sc; best=s; } }
+  return best;
+};
+
+/* Ist c sicher der höchste noch mögliche Stich? know = Uint8Array der bekannten (gespielten/eigenen) Karten */
+AI.isBoss=function(c,g,know){
+  var s=suit(c),tr=g.trump,i;
+  if(s===WZ) return true; if(s===NA) return false;
+  if(!know) return s===tr&&val(c)===13;
+  for(i=52;i<56;i++) if(!know[i]) return false;
+  if(s===tr){ for(i=val(c)+1;i<=13;i++) if(!know[s*13+i-1]) return false; return true; }
+  for(i=val(c)+1;i<=13;i++) if(!know[s*13+i-1]) return false;
+  if(tr>=0) for(i=0;i<13;i++) if(!know[tr*13+i]) return false;
+  return true;
+};
+
+/* Mittel-Strategie (auch Simulations-Policy der Profi-KI): genau die Ansage treffen */
+AI.policy=function(g,p,know){
+  var hand=g.hands[p], L=legalCards(hand,g.trick);
+  if(L.length===1) return L[0];
+  var tr=g.trump, need=g.bids[p]-g.taken[p], last=g.trick.length===g.nP-1;
+  var str=function(c){ var s=suit(c); return s===WZ?200:s===NA?-1:s===tr?100+val(c):val(c); };
+  var asc=function(a,b){ return str(a)-str(b); };
+  var wins=[],loses=[];
+  if(g.trick.length) L.forEach(function(c){ var t=g.trick.concat([[p,c]]); (trickWinner(t,tr)===t.length-1?wins:loses).push(c); });
+
+  if(need>0){
+    if(!g.trick.length){                                     // Ausspielen, Stiche gesucht
+      var srt=L.slice().sort(asc).reverse();
+      var boss=srt.filter(function(c){ return suit(c)!==WZ&&AI.isBoss(c,g,know); });
+      if(boss.length) return boss[0];
+      var top=srt.filter(function(c){ return suit(c)<4&&suit(c)!==tr&&val(c)>=12; });
+      if(top.length) return top[0];
+      if(need>=hand.length&&srt.length) return srt[0];
+      var low=L.filter(function(c){ return suit(c)!==WZ; }).sort(asc);
+      return low.length?low[0]:L[0];
+    }
+    if(wins.length){
+      wins.sort(asc);
+      if(last) return wins[0];                               // als Letzter: kleinster Gewinner
+      var safe=wins.filter(function(c){ return suit(c)!==WZ&&AI.isBoss(c,g,know); });
+      if(safe.length) return safe[0];
+      var strong=wins.filter(function(c){ var s=str(c); return s!==200&&(s>=110||(tr<0&&s>=12)); });
+      if(strong.length) return strong[0];
+      var hasZ=wins.filter(function(c){ return suit(c)===WZ; });
+      if(hasZ.length&&need*2>=hand.length) return hasZ[0];
+      var nz=wins.filter(function(c){ return suit(c)!==WZ; });
+      return nz.length?nz[nz.length-1]:wins[0];
+    }
+    return L.slice().sort(asc)[0];                           // nicht zu gewinnen: Schwächstes abwerfen
+  }
+  // satt (oder schon drüber): Stiche vermeiden
+  if(!g.trick.length){
+    var lowCol=L.filter(function(c){ var s=suit(c); return s<4&&s!==tr; }).sort(asc);
+    if(lowCol.length&&val(lowCol[0])<=6) return lowCol[0];
+    var nar=L.filter(function(c){ return suit(c)===NA; }); if(nar.length) return nar[0];
+    var nz2=L.filter(function(c){ return suit(c)!==WZ; }).sort(asc);
+    return nz2.length?nz2[0]:L[0];
+  }
+  if(loses.length){                                          // höchste sicher verlierende Karte loswerden
+    var nonN=loses.filter(function(c){ return suit(c)!==NA; }).sort(asc);
+    return nonN.length?nonN[nonN.length-1]:loses[0];
+  }
+  wins.sort(asc);                                            // Stich unvermeidbar
+  return last?wins[wins.length-1]:wins[0];
+};
+
+/* Spielt den Rest einer Runde mit der Mittel-Strategie durch */
+AI.simulate=function(g){
+  var guard=0;
+  while(guard++<500){
+    if(g.trick.length===g.nP){ var w=g.trick[trickWinner(g.trick,g.trump)][0]; g.taken[w]++; g.trick=[]; g.turn=w; continue; }
+    if(!g.hands[g.turn].length) break;
+    var p=g.turn; playIn(g,p,AI.policy(g,p,null));
+  }
+  return g.taken;
+};
+
+/* Wissen von Spieler p: eigene Hand, gespielte Karten, offene Trumpfkarte */
+AI.knowledge=function(S,p){
+  var k=new Uint8Array(60);
+  S.hands[p].forEach(function(c){ k[c]=1; });
+  S.played.forEach(function(c){ k[c]=1; });
+  if(S.trumpCard>=0) k[S.trumpCard]=1;
+  return k;
+};
+/* Zufällige, zum Wissen passende Verteilung der unbekannten Karten (inkl. erkannter Fehlfarben) */
+AI.sample=function(S,p){
+  var know=AI.knowledge(S,p), unk=[], i;
+  for(i=0;i<60;i++) if(!know[i]) unk.push(i);
+  for(var attempt=0;attempt<8;attempt++){
+    var useVoids=attempt<6, hands=[], cap=[], ok=true;
+    for(i=0;i<S.nP;i++){ hands.push(i===p?S.hands[p].slice():[]); cap.push(i===p?0:S.hands[i].length); }
+    shuffle(unk);
+    // erst eingeschränkte Karten (Farben) verteilen, dann Rest
+    for(var j=0;j<unk.length&&ok;j++){
+      var c=unk[j], s=suit(c), el=[], tot=0;
+      for(i=0;i<S.nP;i++) if(cap[i]>0&&!(useVoids&&s<4&&S.voids[i][s])){ el.push(i); tot+=cap[i]; }
+      if(!el.length){ if(cap.reduce(function(a,b){return a+b;},0)===0) break; ok=false; break; }
+      var r=Math.random()*tot, q=el[0];
+      for(var k=0;k<el.length;k++){ r-=cap[el[k]]; if(r<=0){ q=el[k]; break; } }
+      hands[q].push(c); cap[q]--;
+    }
+    if(ok) return hands;
+  }
+  return hands;
+};
+
+/* --- Ansage --- */
+AI.bid=function(S,p,diff){
+  var al=allowedBids(S,p).list, hand=S.hands[p], b;
+  if(diff==='easy'){
+    var x=0; hand.forEach(function(c){ var s=suit(c); if(s===WZ||(s===S.trump&&val(c)>=11)||(s<4&&val(c)===13)) x++; });
+    b=AI.nearestAllowed(x,al);
+  } else if(diff==='medium') b=AI.nearestAllowed(AI.estimate(hand,S.trump,S.nP,S.n),al);
+  else b=AI.bidProfi(S,p).bid;
+  if(!isBidAllowed(S,p,b)){ console.warn('KI-Ansage korrigiert',b); b=AI.nearestAllowed(b,al); }
+  return b;
+};
+AI.bidProfi=function(S,p,budget){
+  budget=budget||(typeof TEST_BUDGET!=="undefined"?TEST_BUDGET:400);
+  var nP=S.nP,n=S.n,hand=S.hands[p];
+  var est=AI.estimate(hand,S.trump,nP,n), al=allowedBids(S,p).list;
+  var cands=al.filter(function(b){ return Math.abs(b-est)<=2.6; });
+  if(!cands.length) cands=[AI.nearestAllowed(est,al)];
+  var later=[],k,started=false;
+  for(k=0;k<nP;k++){ var q=(S.dealer+1+k)%nP; if(started) later.push(q); if(q===p) started=true; }
+  var sum={},dist={}; cands.forEach(function(b){ sum[b]=0; });
+  var cnt=0,t0=now();
+  while(cnt<200&&(cnt<15||now()-t0<budget)){
+    var hands=AI.sample(S,p);
+    cands.forEach(function(b){
+      var bids=S.bids.slice(); bids[p]=b;
+      later.forEach(function(q){
+        var st={n:n,nP:nP,rule:S.rule,bids:bids};
+        bids[q]=AI.nearestAllowed(AI.estimate(hands[q],S.trump,nP,n),allowedBids(st,q).list);
+      });
+      var g={hands:hands.map(function(h){return h.slice();}),trick:[],trump:S.trump,bids:bids,taken:new Array(nP).fill(0),nP:nP,turn:(S.dealer+1)%nP};
+      var t=AI.simulate(g)[p];
+      sum[b]+=scoreRound(b,t);
+      if(b===cands[0]) dist[t]=(dist[t]||0)+1;
+    });
+    cnt++;
+  }
+  var best=cands[0],bv=-1e9;
+  cands.forEach(function(b){ var ev=sum[b]/cnt; if(ev>bv){ bv=ev; best=b; } });
+  var ev={}; cands.forEach(function(b){ ev[b]=Math.round(sum[b]/cnt*10)/10; });
+  return {bid:best,ev:ev,samples:cnt,est:est};
+};
+
+/* --- Kartenwahl --- */
+AI.card=function(S,p,diff){
+  var L=legalCards(S.hands[p],S.trick);
+  if(L.length===1) return L[0];
+  if(diff==='easy'&&Math.random()<0.6) return L[Math.floor(Math.random()*L.length)];
+  if(diff==='profi') return AI.cardProfi(S,p).card;
+  var g={hands:S.hands,trick:S.trick,trump:S.trump,bids:S.bids,taken:S.taken,nP:S.nP};
+  return AI.policy(g,p,diff==='easy'?null:AI.knowledge(S,p));
+};
+AI.cardProfi=function(S,p,budget){
+  budget=budget||(typeof TEST_BUDGET!=="undefined"?TEST_BUDGET:400);
+  var L=legalCards(S.hands[p],S.trick), seen={}, opts=[];
+  L.forEach(function(c){ var key=suit(c)>=4?'s'+suit(c):'c'+c; if(!seen[key]){ seen[key]=1; opts.push(c); } });
+  if(opts.length===1) return {card:opts[0],stats:null};
+  var leader=-1,lt=-1e9;
+  for(var q=0;q<S.nP;q++) if(q!==p&&S.totals[q]>lt){ lt=S.totals[q]; leader=q; }
+  var disrupt=leader>=0&&lt>=S.totals[p];
+  var tot={},hit={}; opts.forEach(function(c){ tot[c]=0; hit[c]=0; });
+  var cnt=0,t0=now();
+  while(cnt<100&&(cnt<10||now()-t0<budget)){
+    var hands=AI.sample(S,p);
+    opts.forEach(function(c){
+      var g={hands:hands.map(function(h){return h.slice();}),trick:S.trick.map(function(e){return [e[0],e[1]];}),
+             trump:S.trump,bids:S.bids.slice(),taken:S.taken.slice(),nP:S.nP,turn:p};
+      playIn(g,p,c);
+      var tk=AI.simulate(g);
+      var v=scoreRound(S.bids[p],tk[p]);
+      if(tk[p]===S.bids[p]) hit[c]++;
+      if(disrupt) v-=0.25*scoreRound(S.bids[leader],tk[leader]);   // Störspiel gegen den Führenden
+      tot[c]+=v;
+    });
+    cnt++;
+  }
+  var best=opts[0],bv=-1e9;
+  opts.forEach(function(c){ if(tot[c]/cnt>bv){ bv=tot[c]/cnt; best=c; } });
+  return {card:best,stats:{ev:bv,hit:hit[best]/cnt,samples:cnt}};
+};
+
+
+/* =========================================================
+   TEIL 2 – SPIELABLAUF UND OBERFLÄCHE
+   ========================================================= */
+var S=null, GEN=0, ABORT={abort:true};
+var UI={resolve:null,sel:null,fx:-1,win:-1,think:-1,tip:'',exp:'',bub:null};
+var SPEED={normal:1,fast:0.4,instant:0}, SAVE='wizard-save-v1', CFG='wizard-cfg-v1';
+var BOTS=['Merlin','Morgana','Gandalf','Circe','Elora'];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function store(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function load(k){ try{ var s=localStorage.getItem(k); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function pause(ms){ var g=GEN; return sleep(ms).then(function(){ if(g!==GEN) throw ABORT; }); }
+function think(m){ return pause(650*(m||1)*SPEED[S.speed]); }
+function waitFor(fn){ var g=GEN; return new Promise(fn).then(function(v){ if(g!==GEN) throw ABORT; return v; }); }
+function safe(p){ p.catch(function(e){ if(e!==ABORT) console.error(e); }); }
+function nm(p){ return S.players[p]; }
+function addLog(t){ S.log.unshift(t); if(S.log.length>80) S.log.length=80; }
+function save(){ if(S&&S.phase!=='over') store(SAVE,S); }
+function toast(m){ var t=document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t); setTimeout(function(){ t.remove(); },2900); }
+function sgn(n){ return n>0?'+'+n:String(n); }
+
+function newGame(cfg){
+  GEN++;
+  var nP=cfg.nP, players=[cfg.name||'Du'];
+  for(var i=1;i<nP;i++) players.push(BOTS[i-1]);
+  S={nP:nP,diff:cfg.diff,speed:cfg.speed,rule:cfg.rule,help:cfg.help,players:players,rounds:60/nP,round:1,
+     dealer:Math.floor(Math.random()*nP),totals:new Array(nP).fill(0),hits:new Array(nP).fill(0),hist:[],log:[],phase:'deal'};
+  showScreen('game'); safe(run());
+}
+
+function deal(){
+  var nP=S.nP,n=S.round,deck=newDeck();
+  S.n=n; S.hands=[]; for(var i=0;i<nP;i++) S.hands.push(deck.slice(i*n,(i+1)*n));
+  var rest=deck.slice(nP*n); S.trumpCard=rest.length?rest[0]:-1;
+  S.bids=new Array(nP).fill(null); S.taken=new Array(nP).fill(0); S.played=[]; S.trick=[]; S.lastTrick=null;
+  S.voids=[]; for(i=0;i<nP;i++) S.voids.push([false,false,false,false]);
+  S.turn=(S.dealer+1)%nP; UI.exp=''; UI.tip='';
+  addLog('— Runde '+n+' · '+nm(S.dealer)+' gibt —');
+  var ts=S.trumpCard<0?-1:suit(S.trumpCard);
+  if(ts===WZ){ S.trump=-1; S.phase='trump'; }
+  else{ S.trump=(ts<0||ts===NA)?-1:ts; S.phase='bid'; addLog(trumpText()); }
+}
+function trumpText(){
+  if(S.trumpCard<0) return 'Letzte Runde: kein Trumpf.';
+  if(suit(S.trumpCard)===NA) return 'Ein Narr wurde aufgedeckt: kein Trumpf.';
+  if(suit(S.trumpCard)===WZ) return 'Zauberer aufgedeckt: '+nm(S.dealer)+' wählt '+(S.trump>=0?COLORS[S.trump]:'…')+' als Trumpf.';
+  return 'Trumpf ist '+COLORS[S.trump]+'.';
+}
+
+async function run(){
+  while(true){
+    render();
+    if(S.phase==='deal'){ deal(); continue; }
+    if(S.phase==='trump'){
+      var d=S.dealer, t;
+      if(d===0){ save(); t=await waitFor(function(r){ UI.resolve=r; showTrumpChoice(); }); UI.resolve=null; hideModal(); }
+      else { await think(0.8); t=AI.chooseTrump(S.hands[d]); }
+      S.trump=t; addLog(trumpText()); S.phase='bid'; continue;
+    }
+    if(S.phase==='bid'){
+      var p=S.turn, b;
+      if(p===0){ save(); UI.tip=''; b=await waitFor(function(r){ UI.resolve=r; render(); }); UI.resolve=null; UI.tip=''; }
+      else { UI.think=p; render(); await think(0.6); await pause(20); b=AI.bid(S,p,S.diff); UI.think=-1; }
+      if(!isBidAllowed(S,p,b)){ console.warn('Ungültige Ansage abgefangen:',b); b=AI.nearestAllowed(b,allowedBids(S,p).list); }
+      S.bids[p]=b; UI.bub={p:p,t:'Ansage '+b}; addLog(nm(p)+' sagt '+b+' Stich'+(b===1?'':'e')+' an.');
+      var done=S.bids.every(function(x){ return x!==null; });
+      if(done){ S.phase='play'; S.turn=(S.dealer+1)%S.nP; addLog(bidStatusText(true)); }
+      else S.turn=(p+1)%S.nP;
+      await think(0.4); continue;
+    }
+    if(S.phase==='play'){
+      if(S.trick.length===S.nP){ await resolveTrick(); continue; }
+      if(!S.hands[S.turn].length){ endRound(); continue; }
+      var q=S.turn, c;
+      if(q===0){ save(); UI.sel=null; c=await waitFor(function(r){ UI.resolve=r; render(); }); UI.resolve=null; UI.sel=null; UI.tip=''; }
+      else { UI.think=q; render(); await think(0.7); await pause(20); c=AI.card(S,q,S.diff); UI.think=-1; }
+      playCard(q,c); await pause(S.speed==='instant'?0:300); continue;
+    }
+    if(S.phase==='roundEnd'){
+      save(); await waitFor(function(r){ UI.resolve=r; showRoundResult(); }); UI.resolve=null; hideModal();
+      if(S.round>=S.rounds){ S.phase='over'; store(SAVE,null); continue; }
+      S.round++; S.dealer=(S.dealer+1)%S.nP; S.phase='deal'; continue;
+    }
+    if(S.phase==='over'){ render(); showEnd(); return; }
+    return;
+  }
+}
+function playCard(p,c){
+  var ls=leadSuit(S.trick);
+  if(ls>=0&&suit(c)<4&&suit(c)!==ls) S.voids[p][ls]=true;
+  S.hands[p].splice(S.hands[p].indexOf(c),1); S.trick.push([p,c]); S.played.push(c);
+  S.turn=(p+1)%S.nP; UI.fx=c;
+  addLog(nm(p)+' spielt '+cardName(c)+'.');
+  render(); UI.fx=-1;
+}
+async function resolveTrick(){
+  var wi=trickWinner(S.trick,S.trump), w=S.trick[wi][0];
+  UI.win=wi; render(); await think(1.1);
+  S.taken[w]++; S.lastTrick={cards:S.trick.slice(),w:w};
+  UI.exp=explainTrick(S.trick,wi);
+  addLog(nm(w)+' '+(w===0?'gewinnst':'gewinnt')+' den Stich.');
+  S.trick=[]; S.turn=w; UI.win=-1;
+}
+function endRound(){
+  var sum=S.taken.reduce(function(a,b){ return a+b; },0);
+  if(sum!==S.n) console.error('Kontrolle fehlgeschlagen: Stiche',sum,'≠',S.n);
+  var pts=[];
+  for(var i=0;i<S.nP;i++){ var s=scoreRound(S.bids[i],S.taken[i]); s=Number.isFinite(s)?s:0; pts.push(s); S.totals[i]+=s; if(S.bids[i]===S.taken[i]) S.hits[i]++; }
+  S.hist.push({r:S.n,bids:S.bids.slice(),taken:S.taken.slice(),pts:pts,tot:S.totals.slice()});
+  addLog('Runde '+S.n+' gewertet.');
+  S.phase='roundEnd';
+}
+
+/* ---------- Texte für Hilfe ---------- */
+function bidStatusText(full){
+  var sum=0,cnt=0; S.bids.forEach(function(b){ if(b!==null){ sum+=b; cnt++; } });
+  var d=sum-S.n, t='Ansagen: '+sum+' / Stiche: '+S.n;
+  if(d>0) t+=' – überreizt um '+d+(full?' (es fehlen '+d+' Stich'+(d===1?'':'e')+', mindestens ein Spieler verfehlt)':'');
+  else if(d<0) t+=' – unterreizt um '+(-d)+(full?' ('+(-d)+' Stich'+(d===-1?'':'e')+' zu viel werden verteilt)':'');
+  else t+=cnt===S.nP?' – geht genau auf':' – noch ausgeglichen';
+  return t;
+}
+function explainTrick(trick,wi){
+  var c=trick[wi][1], w=trick[wi][0], s=suit(c), ls=leadSuit(trick), why;
+  if(s===WZ) why='der erste Zauberer im Stich gewinnt immer';
+  else if(s===NA) why='nur Narren im Stich – der erste Narr gewinnt';
+  else if(s===S.trump&&ls!==s) why=COLORS[s]+' ist Trumpf und sticht die angespielte Farbe';
+  else if(s===S.trump) why='höchster Trumpf im Stich';
+  else why='höchste Karte der angespielten Farbe '+COLORS[s]+(S.trump>=0?', kein Trumpf gespielt':'');
+  return (w===0?'Du gewinnst':nm(w)+' gewinnt')+' mit '+cardName(c)+': '+why+'.';
+}
+function illegalReason(c){ var ls=leadSuit(S.trick); return 'Du musst '+COLORS[ls]+' bedienen – oder einen Zauberer bzw. Narren spielen.'; }
+function myWarn(){
+  if(S.phase!=='play'||S.bids[0]===null) return '';
+  var need=S.bids[0]-S.taken[0], left=S.hands[0].length+(S.trick.some(function(e){return e[0]===0;})?0:0);
+  if(need<0) return 'Du hast schon '+(-need)+' Stich'+(need===-1?'':'e')+' zu viel – deine Ansage ist verfehlt. Vermeide weitere Stiche (−10 je Stich).';
+  if(need>left) return 'Deine Ansage ist nicht mehr erreichbar (noch '+need+' nötig, nur '+left+' Karten). Halte die Abweichung klein.';
+  if(need===0&&left>0) return 'Achtung: Du hast deine Ansage erreicht – du darfst keinen weiteren Stich machen!';
+  return '';
+}
+function bidTip(){
+  var r=AI.bidProfi(S,0,500), hand=S.hands[0];
+  var parts=hand.map(function(c){ return {c:c,p:AI.cardProb(c,S.trump,S.nP,S.n)}; }).filter(function(x){ return x.p>=0.15; })
+    .sort(function(a,b){ return b.p-a.p; }).slice(0,4)
+    .map(function(x){ return cardName(x.c)+(suit(x.c)===S.trump?' (Trumpf)':'')+' ≈ '+Math.round(x.p*100)+' %'; });
+  var ev=Object.keys(r.ev).map(function(b){ return b+': '+sgn(r.ev[b]); }).join(' · ');
+  return 'Profi würde <b>'+r.bid+'</b> ansagen. '+(parts.length?'Stichkarten: '+esc(parts.join(', '))+'. ':'Kaum sichere Stiche auf der Hand. ')+
+    '<br><small>Erwartete Punkte je Ansage ('+r.samples+' Simulationen): '+esc(ev)+'</small>';
+}
+function cardTip(){
+  var r=AI.cardProfi(S,0,500), c=r.card, need=S.bids[0]-S.taken[0];
+  var t=S.trick.concat([[0,c]]), winsNow=S.trick.length>0&&trickWinner(t,S.trump)===t.length-1;
+  var why;
+  if(need>0) why=S.trick.length?(winsNow?'Du brauchst noch '+need+' Stich'+(need===1?'':'e')+' – diese Karte holt den Stich am günstigsten.':'Du brauchst noch Stiche, gewinnst hier aber nicht sinnvoll – heb dir starke Karten auf.')
+                            :'Du brauchst noch '+need+' Stich'+(need===1?'':'e')+' – mit dieser Karte auszuspielen bringt die besten Aussichten.';
+  else why=S.trick.length?(winsNow?'Der Stich ist hier kaum zu vermeiden – so verlierst du am wenigsten.':'Du bist satt – diese Karte verliert und du wirst eine gefährliche Karte los.')
+                         :'Du bist satt – mit dieser Karte auszuspielen macht einen Stich unwahrscheinlich.';
+  UI.sel=c;
+  return 'Profi: <b>'+esc(cardName(c))+'</b> – '+esc(why)+(r.stats?' <small>(Trefferchance ≈ '+Math.round(r.stats.hit*100)+' %)</small>':'');
+}
+
+/* ---------- Darstellung ---------- */
+function cardHTML(c,cls,attrs){
+  cls=cls||''; attrs=attrs||'';
+  if(c===-1) return '<div class="card empty '+cls+'"'+attrs+'></div>';
+  var s=suit(c);
+  if(S&&s<4&&s===S.trump&&S.help) cls+=' istrump';
+  if(s===WZ) return '<div class="card cz '+cls+'"'+attrs+' aria-label="Zauberer"><span class="cn">Z</span><span class="cs">✦</span><span class="cv">ZAUBERER</span></div>';
+  if(s===NA) return '<div class="card cn0 '+cls+'"'+attrs+' aria-label="Narr"><span class="cn">N</span><span class="cs">☾</span><span class="cv">NARR</span></div>';
+  return '<div class="card c'+s+' '+cls+'"'+attrs+' aria-label="'+cardName(c)+'"><span class="cn">'+SYM[s]+'</span><span class="cv">'+val(c)+'</span><span class="cs">'+SYM[s]+'</span></div>';
+}
+function sortHand(h){
+  var key=function(c){ var s=suit(c); return s===WZ?1000:s===NA?-1000:(s===S.trump?500:(4-s)*50)+val(c); };
+  return h.slice().sort(function(a,b){ return key(b)-key(a); });
+}
+function needHTML(p){
+  if(S.bids[p]===null) return '';
+  var n=S.bids[p]-S.taken[p];
+  return '<div class="nd '+(n===0?'ok':n<0?'bad':'')+'">'+(n>0?'braucht '+n:n===0?'✓ satt':(-n)+' zu viel')+'</div>';
+}
+function render(){
+  if(!S) return;
+  $('hInfo').textContent='Runde '+S.round+'/'+S.rounds;
+  $('bHelp').textContent='Hilfe: '+(S.help?'an':'aus');
+  var h='';
+  for(var p=1;p<S.nP;p++){
+    var turn=(S.phase==='bid'||S.phase==='play')&&S.turn===p&&S.trick.length<S.nP;
+    h+='<div class="opp'+(turn?' turn':'')+'"><div class="nm">'+esc(nm(p))+(p===S.dealer?' <small title="Geber">(G)</small>':'')+'</div>'+
+       '<div class="st">Ansage '+(S.bids&&S.bids[p]!==null?'<b>'+S.bids[p]+'</b>':'–')+' · Stiche '+(S.taken?S.taken[p]:0)+'</div>'+
+       '<div class="st">'+(S.hands?S.hands[p].length:0)+' Karten · '+S.totals[p]+' P</div>'+(S.help&&S.bids?needHTML(p):'')+
+       (UI.think===p?'<div class="think">denkt nach …</div>':'')+(UI.bub&&UI.bub.p===p?'<div class="bub">'+esc(UI.bub.t)+'</div>':'')+'</div>';
+  }
+  $('opps').innerHTML=h;
+  if(!S.hands) return;
+  var tl=S.trumpCard<0?'kein Trumpf':S.trump>=0?'Trumpf: '+SYM[S.trump]+' '+COLORS[S.trump]:(S.phase==='trump'?'Geber wählt …':'kein Trumpf');
+  $('trumpbox').innerHTML=(S.trumpCard>=0?cardHTML(S.trumpCard):cardHTML(-1))+'<div class="tl">'+esc(tl)+'</div>';
+  $('trick').innerHTML=S.trick.length?S.trick.map(function(e,i){ return '<div class="tc">'+cardHTML(e[1],(e[1]===UI.fx?'fx ':'')+(i===UI.win?'win':''))+esc(nm(e[0]))+'</div>'; }).join('')
+                                     :'<div class="tc" style="opacity:.7;align-self:center">'+(S.phase==='bid'?'Ansagerunde':S.phase==='play'?(S.turn===0?'Du spielst aus':nm(S.turn)+' spielt aus'):'')+'</div>';
+  $('status').innerHTML=(S.phase==='bid'||S.phase==='play'||S.phase==='roundEnd')?statusHTML():'';
+  renderHand(); renderBar();
+  $('log').innerHTML=S.log.slice(0,60).map(function(l){ return '<li>'+esc(l)+'</li>'; }).join('');
+  UI.bub=null;
+}
+function statusHTML(){
+  var sum=0; S.bids.forEach(function(b){ if(b!==null) sum+=b; });
+  var d=sum-S.n, cls=d>0?'over':d<0?'under':'';
+  return '<span class="'+cls+'">'+esc(bidStatusText(S.phase!=='bid'))+'</span>';
+}
+function renderHand(){
+  var el=$('hand'), hand=sortHand(S.hands[0]), n=hand.length;
+  var canPlay=S.phase==='play'&&S.turn===0&&!!UI.resolve;
+  var legal=canPlay?legalCards(S.hands[0],S.trick):null;
+  var W=el.clientWidth||window.innerWidth, narrow=W<620, per=(narrow&&n>7)?Math.ceil(n/2):n;
+  if(!narrow&&n>14) per=Math.ceil(n/2);
+  var cw=Math.max(36,Math.min(124,(W-8-(per-1)*4)/Math.max(per,1)));
+  cw=Math.min(cw,window.innerHeight*(per<n?0.13:0.2));
+  el.style.setProperty('--w',cw.toFixed(1)+'px');
+  var out='';
+  for(var i=0;i<n;i+=per){
+    out+='<div class="hrow">';
+    hand.slice(i,i+per).forEach(function(c){
+      var cls='play'+(canPlay&&S.help&&legal.indexOf(c)<0?' dis':'')+(UI.sel===c?' sel':'')+(UI.fx===c?' fx':'');
+      out+=cardHTML(c,cls,' data-act="card" data-c="'+c+'" role="button" tabindex="0"');
+    });
+    out+='</div>';
+  }
+  el.innerHTML=out;
+}
+function renderBar(){
+  var hint='',btn='',exp='';
+  if(S.phase==='bid'){
+    if(S.turn===0&&UI.resolve){
+      var ab=allowedBids(S,0);
+      hint='Wie viele Stiche machst du in dieser Runde?';
+      btn='<div class="bids">';
+      for(var b=0;b<=S.n;b++){
+        if(b===ab.forbidden) btn+='<button type="button" class="forb" disabled aria-label="'+b+' verboten">'+b+'</button>';
+        else btn+='<button type="button" data-act="bid" data-b="'+b+'">'+b+'</button>';
+      }
+      btn+='</div>';
+      if(ab.forbidden>=0){
+        exp+='<div class="ex warn">Du darfst nicht <b>'+ab.forbidden+'</b> ansagen, sonst wäre die Summe der Ansagen ('+(ab.sum+ab.forbidden)+') gleich der Stichzahl ('+S.n+'). '+
+             '<button type="button" class="q" data-act="rules" data-sec="r-sonder" aria-label="Sonderregel erklären">?</button></div>';
+      }
+      btn+='<div class="btns"><button type="button" class="sec" data-act="tip">💡 Tipp</button></div>';
+    } else hint=nm(S.turn)+' sagt an …';
+  } else if(S.phase==='play'){
+    if(S.trick.length===S.nP) hint='Stich wird ausgewertet …';
+    else if(S.turn===0&&UI.resolve){
+      hint=S.trick.length?'Du bist dran – Karte antippen und nochmal antippen.':'Du spielst aus – Karte antippen und nochmal antippen.';
+      btn='<button type="button" data-act="playsel"'+(UI.sel!==null?'':' disabled')+'>Ausspielen</button><button type="button" class="sec" data-act="tip">💡 Tipp</button>';
+    } else hint=nm(S.turn)+' ist am Zug …';
+    if(S.lastTrick) btn+='<button type="button" class="sec" data-act="last">Letzter Stich</button>';
+    if(S.help){ var w=myWarn(); if(w) exp+='<div class="ex warn">'+esc(w)+'</div>'; }
+  } else if(S.phase==='trump') hint='Zauberer aufgedeckt – '+(S.dealer===0?'du wählst':nm(S.dealer)+' wählt')+' die Trumpffarbe.';
+  if(UI.tip) exp+='<div class="ex tip">💡 '+UI.tip+'</div>';
+  if(S.help&&UI.exp&&S.phase==='play') exp+='<div class="ex">'+esc(UI.exp)+'</div>';
+  $('hint').textContent=hint;
+  var mb=S.bids?S.bids[0]:null;
+  $('mine').innerHTML='<b>'+esc(nm(0))+'</b> · Ansage '+(mb!==null?'<b>'+mb+'</b>':'–')+' · Stiche <b>'+S.taken[0]+'</b>'+
+     (mb!==null?' · '+(mb-S.taken[0]>0?'noch '+(mb-S.taken[0])+' nötig':mb===S.taken[0]?'✓ genau erreicht':(S.taken[0]-mb)+' zu viel'):'')+' · '+S.totals[0]+' Punkte';
+  $('btns').innerHTML=btn; $('exp').innerHTML=exp;
+}
+
+/* ---------- Fenster ---------- */
+function showModal(h){ $('modal').innerHTML=h; $('overlay').classList.remove('hidden'); $('modal').scrollTop=0; }
+function hideModal(){ $('overlay').classList.add('hidden'); }
+function showTrumpChoice(){
+  var h='<h2>Zauberer aufgedeckt</h2><p>Du bist Geber und wählst die Trumpffarbe.</p><div style="--w:44px;display:flex;flex-wrap:wrap;gap:3px;margin:.4rem 0">'+sortHand(S.hands[0]).map(function(c){ return cardHTML(c); }).join('')+'</div><div class="btns">';
+  for(var s=0;s<4;s++) h+='<button type="button" data-act="trump" data-s="'+s+'" style="flex:1 1 120px">'+SYM[s]+' '+COLORS[s]+'</button>';
+  if(S.help) h+='</div><p class="ex tip">💡 Empfehlung: '+COLORS[AI.chooseTrump(S.hands[0])]+' – davon hast du die meisten bzw. höchsten Karten.</p>'; else h+='</div>';
+  showModal(h);
+}
+function showRoundResult(){
+  var r=S.hist[S.hist.length-1];
+  var h='<h2>Runde '+r.r+' – Auswertung</h2><div class="scx"><table class="st"><thead><tr><th>Spieler</th><th>Ansage</th><th>Stiche</th><th>Punkte</th><th>Gesamt</th></tr></thead><tbody>';
+  for(var i=0;i<S.nP;i++){ var hit=r.bids[i]===r.taken[i];
+    h+='<tr><td>'+esc(nm(i))+'</td><td>'+r.bids[i]+'</td><td>'+r.taken[i]+'</td><td class="'+(hit?'hitc':'missc')+'">'+sgn(r.pts[i])+'</td><td><b>'+r.tot[i]+'</b></td></tr>'; }
+  h+='</tbody></table></div>';
+  var sb=r.bids.reduce(function(a,b){return a+b;},0), d=sb-r.r;
+  h+='<p style="font-size:.88rem;color:var(--muted)">Ansagen '+sb+' bei '+r.r+' Stich'+(r.r===1?'':'en')+(d>0?' – überreizt um '+d:d<0?' – unterreizt um '+(-d):' – ging genau auf')+'.</p>';
+  h+='<div class="act"><button type="button" class="sec" data-act="table">Block</button><button type="button" data-act="next">'+(S.round>=S.rounds?'Zum Ergebnis':'Nächste Runde')+'</button></div>';
+  showModal(h);
+}
+function blockHTML(){
+  var h='<div class="scx"><table class="st"><thead><tr><th>Runde</th>'+S.players.map(function(p){ return '<th>'+esc(p)+'<br><small>Ansage · Punkte</small></th>'; }).join('')+'</tr></thead><tbody>';
+  S.hist.forEach(function(r){ h+='<tr><td>'+r.r+'</td>'+r.bids.map(function(b,i){ return '<td class="'+(b===r.taken[i]?'hitc':'missc')+'">'+b+' · '+r.tot[i]+'</td>'; }).join('')+'</tr>'; });
+  if(!S.hist.length) h+='<tr><td colspan="'+(S.nP+1)+'">Noch keine Runde gewertet.</td></tr>';
+  h+='<tr class="tot"><td>Gesamt</td>'+S.totals.map(function(t){ return '<td>'+t+'</td>'; }).join('')+'</tr></tbody></table></div>';
+  return h;
+}
+function showBlock(){ if(!S) return; showModal('<h2>Wizard-Block</h2>'+blockHTML()+'<p style="font-size:.85rem;color:var(--muted)">Grün = Ansage getroffen, rot = verfehlt.</p><div class="act"><button type="button" data-act="close">Schließen</button></div>'); }
+function showEnd(){
+  var ord=S.players.map(function(n,i){ return {n:n,i:i,t:S.totals[i]}; }).sort(function(a,b){ return b.t-a.t; });
+  var md=['🥇','🥈','🥉','4.','5.','6.'];
+  var h='<h2>'+(ord[0].i===0?'🎉 Du hast gewonnen!':esc(ord[0].n)+' gewinnt!')+'</h2><div class="scx"><table class="st"><thead><tr><th>Platz</th><th>Spieler</th><th>Punkte</th><th>Treffer</th></tr></thead><tbody>';
+  ord.forEach(function(o,k){ h+='<tr><td>'+md[k]+'</td><td>'+esc(o.n)+'</td><td><b>'+o.t+'</b></td><td>'+S.hits[o.i]+'/'+S.rounds+' ('+Math.round(S.hits[o.i]/S.rounds*100)+' %)</td></tr>'; });
+  h+='</tbody></table></div><h3>Block</h3>'+blockHTML()+'<div class="act"><button type="button" class="sec" data-act="tomenu">Menü</button><button type="button" data-act="again">Neues Spiel</button></div>';
+  showModal(h);
+}
+function showLast(){
+  var t=S.lastTrick; if(!t) return;
+  var h='<h2>Letzter Stich</h2><div style="display:flex;flex-wrap:wrap;gap:.5rem;--w:56px">'+t.cards.map(function(e){ return '<div class="tc" style="text-align:center">'+cardHTML(e[1],e[0]===t.w?'win':'')+esc(nm(e[0]))+'</div>'; }).join('')+'</div>';
+  h+='<p>'+esc(explainTrick(t.cards,t.cards.map(function(e){return e[0];}).indexOf(t.w)))+'</p><div class="act"><button type="button" data-act="close">Schließen</button></div>';
+  showModal(h);
+}
+function showRules(sec){
+  var mc=function(cs){ return '<span class="mini">'+cs.map(function(c){ return cardHTML(c); }).join('')+'</span>'; };
+  var on=S?S.rule:$('mRule').checked;
+  var h='<div class="rules"><h2>Wizard – Regeln</h2><div class="toc">'+
+    [['r-ablauf','Ablauf'],['r-trumpf','Trumpf'],['r-bedienen','Bedienen'],['r-zn','Zauberer & Narren'],['r-wertung','Wertung'],['r-sonder','Sonderregel'],['r-tipps','Tipps']]
+    .map(function(t){ return '<button type="button" class="sec" data-act="goto" data-sec="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  h+='<h3 id="r-ablauf">Ablauf</h3><p>60 Karten: vier Farben '+mc([12,25,38,51])+' (Rot ▲, Gelb ●, Grün ■, Blau ◆) mit den Werten 1–13, dazu 4 Zauberer '+mc([52])+' und 4 Narren '+mc([56])+'. Gespielt werden 60 ÷ Spielerzahl Runden; in Runde n bekommt jeder n Karten. Nach dem Austeilen sagt jeder – links vom Geber beginnend – an, wie viele Stiche er machen wird. Ziel ist, <b>genau</b> diese Zahl zu treffen.</p>';
+  h+='<h3 id="r-trumpf">Trumpf</h3><p>Die oberste Karte des Reststapels wird aufgedeckt. Eine Farbkarte bestimmt die Trumpffarbe, ein Narr bedeutet „kein Trumpf“, bei einem Zauberer wählt der Geber die Trumpffarbe. In der letzten Runde bleibt keine Karte übrig – dann gibt es keinen Trumpf.</p>';
+  h+='<h3 id="r-bedienen">Bedienen</h3><p>Die erste Farbkarte im Stich bestimmt die Farbe. Wer diese Farbe hat, muss sie bedienen – darf aber <b>jederzeit</b> stattdessen einen Zauberer oder Narren spielen. Wer die Farbe nicht hat, spielt beliebig (auch Trumpf).</p>';
+  h+='<h3 id="r-zn">Zauberer und Narren</h3><p>Der <b>erste Zauberer</b> im Stich gewinnt immer. Wird ein Zauberer ausgespielt, darf jeder spielen, was er will. Ein <b>Narr</b> verliert immer – außer der Stich besteht nur aus Narren, dann gewinnt der erste. Wird ein Narr ausgespielt, bestimmt die nächste Farbkarte die Farbe. Sonst gewinnt der höchste Trumpf, ohne Trumpf die höchste Karte der angespielten Farbe.</p>';
+  h+='<h3 id="r-wertung">Wertung</h3><p>Ansage getroffen: <b>20 Punkte + 10 je Stich</b>. Verfehlt: <b>−10 je Stich Abweichung</b> – egal ob zu viele oder zu wenige.</p><div class="box">Beispiele: 2 angesagt, 2 gemacht → +40. 0 angesagt, 0 gemacht → +20. 3 angesagt, 1 gemacht → −20. 1 angesagt, 2 gemacht → −10.</div>';
+  h+='<h3 id="r-sonder">Sonderregel „Ansagen dürfen nicht aufgehen“ '+(on?'<small style="color:var(--ok)">(aktiv)</small>':'<small>(aus)</small>')+'</h3><p>Die Summe aller Ansagen darf nie gleich der Zahl der Stiche sein. Das betrifft den <b>Geber</b>, der als Letzter ansagt: Er darf genau die eine Zahl nicht wählen, mit der die Summe aufginge. So ist jede Runde entweder <b>überreizt</b> (mehr angesagt als Stiche – mindestens einer geht leer aus) oder <b>unterreizt</b> (es werden mehr Stiche verteilt als angesagt – jemand bekommt ungewollt Stiche).</p>'+
+     '<div class="box"><b>Rechenbeispiel:</b> Runde 5, vier Spieler. Anna sagt 2, Ben 1, Clara 0 an – zusammen 3. Der Geber darf jetzt nicht 2 ansagen (3 + 2 = 5). Er wählt z. B. 1 (unterreizt um 1) oder 3 (überreizt um 1). Liegt die verbotene Zahl außerhalb von 0 bis n, gibt es keine Einschränkung.</div>';
+  h+='<h3 id="r-tipps">Strategietipps</h3><ul><li><b>Narren und Zauberer aufheben:</b> Sie sind Steuerkarten – damit triffst du am Rundenende genau deine Zahl.</li><li><b>Auf Reizstand achten:</b> Ist die Runde unterreizt, drohen dir ungewollte Stiche – spiel hohe Fehlkarten früh weg. Ist sie überreizt, wird um jeden Stich gekämpft.</li><li><b>Als Letzter im Stich</b> gewinnst du mit der kleinsten reichenden Karte oder unterbietest gezielt.</li></ul>';
+  h+='<div class="act"><button type="button" data-act="close">Schließen</button></div></div>';
+  showModal(h);
+  if(sec) setTimeout(function(){ var e=$(sec); if(e) e.scrollIntoView({block:'start'}); },50);
+}
+
+/* =========================================================
+   MUSIK – live erzeugt (Web Audio) + eigene Titel (IndexedDB)
+   ========================================================= */
+var Music=(function(){
+  var ctx=null,master=null,bus=null,rev=null,timer=null,style='off',vol=0.5,step=0,next=0,bar=0,seed=1,noiseBuf=null;
+  var KEY='wizard-music';
+  function rnd(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
+  function pick(a){ return a[Math.floor(rnd()*a.length)]; }
+  function hz(m){ return 440*Math.pow(2,(m-69)/12); }
+  function init(){
+    if(ctx) return true; var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+    ctx=new AC(); master=ctx.createGain(); master.gain.value=0;
+    var comp=ctx.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=3; master.connect(comp); comp.connect(ctx.destination);
+    bus=ctx.createGain(); bus.connect(master);
+    rev=ctx.createConvolver(); var len=Math.floor(ctx.sampleRate*3.8), ir=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(var c=0;c<2;c++){ var d=ir.getChannelData(c); for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4); }
+    rev.buffer=ir; var rg=ctx.createGain(); rg.gain.value=.45; rev.connect(rg); rg.connect(master);
+    return true;
+  }
+  function noise(){ if(noiseBuf) return noiseBuf; var n=ctx.sampleRate*2; noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate); var d=noiseBuf.getChannelData(0); for(var i=0;i<n;i++) d[i]=Math.random()*2-1; return noiseBuf; }
+  function out(node,wet){ node.connect(bus); if(wet) node.connect(rev); }
+  function tone(t,m,dur,o){
+    o=o||{}; var type=o.type||'sine',gain=o.gain||.1,a=o.a||.01,r=o.r||.3;
+    var os=ctx.createOscillator(),g=ctx.createGain(); os.type=type; os.frequency.value=hz(m); os.detune.value=o.det||0; var last=os;
+    if(o.cut){ var f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=o.cut; f.Q.value=o.q||.7; os.connect(f); last=f; }
+    if(o.vib){ var l=ctx.createOscillator(),lg=ctx.createGain(); l.frequency.value=o.vibF||5; lg.gain.value=o.vib; l.connect(lg); lg.connect(os.detune); l.start(t); l.stop(t+dur+r+.05); }
+    last.connect(g); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+a); g.gain.setValueAtTime(gain,t+Math.max(a,dur));
+    g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(a,dur)+r); out(g,o.wet!==false); os.start(t); os.stop(t+dur+r+.05);
+  }
+  /* glockige Celesta / Harfe */
+  function celesta(t,m,gain){ [[1,1],[2,.35],[3,.12],[4.2,.06]].forEach(function(p){ var o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=hz(m)*p[0];
+    g.gain.setValueAtTime(gain*p[1],t); g.gain.exponentialRampToValueAtTime(.0001,t+2.2/p[0]+.3); o.connect(g); out(g,true); o.start(t); o.stop(t+2.6); }); }
+  function harp(t,m,gain){ tone(t,m,.05,{type:'triangle',gain:gain,a:.003,r:1.6}); tone(t,m+12,.03,{type:'sine',gain:gain*.25,a:.003,r:.8}); }
+  function pad(t,notes,dur,gain,cut){ notes.forEach(function(m){ [-8,8].forEach(function(d){ tone(t,m,dur,{type:'sawtooth',gain:gain,a:dur*.4,r:dur*.5,cut:cut||1100,det:d}); }); }); }
+  function choir(t,notes,dur,gain){ notes.forEach(function(m){ [-6,0,6].forEach(function(d){ tone(t,m,dur,{type:'triangle',gain:gain,a:dur*.35,r:dur*.6,cut:1500,det:d,vib:7,vibF:4.6}); }); }); }
+  function flute(t,m,dur,gain){ tone(t,m,dur,{type:'sine',gain:gain,a:.12,r:.6,vib:14,vibF:5.2}); var s=ctx.createBufferSource(); s.buffer=noise(); var f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=hz(m)*2; f.Q.value=8;
+    var g=ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain*.3,t+.1); g.gain.exponentialRampToValueAtTime(.0001,t+dur+.4); s.connect(f); f.connect(g); out(g,true); s.start(t,Math.random()); s.stop(t+dur+.5); }
+  function sparkle(t,gain){ var s=ctx.createBufferSource(); s.buffer=noise(); var f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=9000; var g=ctx.createGain();
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(gain,t+.8); g.gain.exponentialRampToValueAtTime(.0001,t+2.4); s.connect(f); f.connect(g); out(g,true); s.start(t,Math.random()); s.stop(t+2.5); }
+  function drumLow(t,gain){ var o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.setValueAtTime(70,t); o.frequency.exponentialRampToValueAtTime(40,t+.4);
+    g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+1.1); o.connect(g); out(g,true); o.start(t); o.stop(t+1.2); }
+
+  /* ---- Magisch: verträumt, Lydisch, Celesta-Arpeggien, Harfe, Sternenschimmer (84 BPM) ---- */
+  var MG={bpm:84,prog:[[53,[65,69,72,76]],[55,[67,71,74,78]],[52,[64,67,71,76]],[50,[62,69,72,74]]],sc:[72,74,76,78,79,81,83,84,86,88]};
+  function magisch(t,s){
+    var st=60/MG.bpm/4, ci=Math.floor(bar/2)%4, root=MG.prog[ci][0], ch=MG.prog[ci][1];
+    if(bar%2===0&&s===0){ pad(t,ch,st*30,.012,1300); tone(t,root-12,st*30,{type:'sine',gain:.11,a:1.5,r:2,wet:false}); sparkle(t,.025); }
+    if(s%2===0){ var arp=[0,1,2,3,2,1,0,1][(s/2)%8]; harp(t,ch[arp]+(bar%2?12:0),.055); }
+    if(s%4===2&&rnd()<.55) celesta(t,pick(MG.sc),.035);
+    if(bar%4===3&&s===8) for(var k=0;k<6;k++) celesta(t+k*st*.5,MG.sc[2+k],.025);
+  }
+  /* ---- Mystisch: dunkel, Dorisch, Chor, Flöte, Trommel aus der Ferne (66 BPM) ---- */
+  var MY={bpm:66,prog:[[38,[50,53,57,62]],[36,[48,52,55,60]],[41,[53,57,60,65]],[43,[55,58,62,67]]],fl:[62,64,65,67,69,71,72,74]};
+  function mystisch(t,s){
+    var st=60/MY.bpm/4, ci=Math.floor(bar/2)%4, root=MY.prog[ci][0], ch=MY.prog[ci][1];
+    if(bar%2===0&&s===0){ choir(t,ch,st*30,.013); tone(t,root-12,st*31,{type:'sawtooth',gain:.05,a:2,r:3,cut:220,wet:false}); tone(t,root-5,st*31,{type:'sine',gain:.05,a:2.5,r:3}); }
+    if(s===0||s===10) drumLow(t,s?.18:.28);
+    if(s%4===0&&bar%2===1&&rnd()<.7) flute(t,pick(MY.fl),st*(rnd()<.5?3:6),.05);
+    if(s===14&&rnd()<.3) celesta(t,pick([74,77,81,86]),.02);
+  }
+  var STY={magisch:{f:magisch,bpm:MG.bpm},mystisch:{f:mystisch,bpm:MY.bpm}};
+  function tick(){ if(!STY[style]) return; var S2=STY[style], st=60/S2.bpm/4;
+    while(next<ctx.currentTime+.25){ try{ S2.f(next,step); }catch(e){} step++; if(step===16){ step=0; bar++; } next+=st; } }
+  function fade(to,sec){ var t=ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value,t); master.gain.linearRampToValueAtTime(to,t+sec); }
+
+  /* ---- eigene Musik ---- */
+  var audio=null,tracks=[],ti=0,url=null,memOnly=false,onChange=function(){};
+  function db(){ return new Promise(function(res,rej){ try{ var r=indexedDB.open('wizard-musik',1);
+    r.onupgradeneeded=function(){ r.result.createObjectStore('t',{keyPath:'id',autoIncrement:true}); };
+    r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }catch(e){ rej(e); } }); }
+  function loadTracks(){ return db().then(function(d){ return new Promise(function(res,rej){ var q=d.transaction('t').objectStore('t').getAll(); q.onsuccess=function(){ res(q.result); }; q.onerror=function(){ rej(q.error); }; }); })
+    .then(function(r){ tracks=r||[]; return tracks; }).catch(function(){ memOnly=true; return tracks; }); }
+  function addFiles(files){
+    var p=Promise.resolve();
+    files.forEach(function(f){
+      if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name)) return;
+      p=p.then(function(){ var rec={name:f.name.replace(/\.[^.]+$/,''),blob:f};
+        if(memOnly){ rec.id=Date.now()+Math.random(); tracks.push(rec); return; }
+        return db().then(function(d){ return new Promise(function(res,rej){ var q=d.transaction('t','readwrite').objectStore('t').add(rec); q.onsuccess=function(){ rec.id=q.result; res(); }; q.onerror=function(){ rej(q.error); }; }); })
+          .then(function(){ tracks.push(rec); }).catch(function(){ memOnly=true; rec.id=Date.now()+Math.random(); tracks.push(rec); });
+      });
+    });
+    return p.then(function(){ return tracks; });
+  }
+  function removeTrack(id){ tracks=tracks.filter(function(t){ return t.id!==id; });
+    if(!memOnly) db().then(function(d){ d.transaction('t','readwrite').objectStore('t').delete(id); }).catch(function(){});
+    if(style==='eigene'){ if(!tracks.length) set('off'); else playTrack(ti%tracks.length); } onChange(); }
+  function playTrack(i){ if(!tracks.length) return; ti=(i+tracks.length)%tracks.length;
+    if(!audio){ audio=new Audio(); audio.addEventListener('ended',function(){ playTrack(ti+1); }); }
+    if(url) URL.revokeObjectURL(url); url=URL.createObjectURL(tracks[ti].blob); audio.src=url; audio.volume=vol; audio.play().catch(function(){}); onChange(); }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({style:style,vol:vol})); }catch(e){} }
+  function set(s){
+    var was=style; style=s; save();
+    if(was==='eigene'&&s!=='eigene'&&audio) audio.pause();
+    if(ctx&&STY[was]&&!STY[s]) fade(0,.7);
+    if(s==='eigene'){ if(!tracks.length){ style='off'; save(); onChange(); return false; } playTrack(ti); return true; }
+    if(!STY[s]){ onChange(); return true; }
+    if(!init()) return false; if(ctx.state==='suspended') ctx.resume();
+    step=0; bar=0; seed=Math.floor(Math.random()*1e6)+1;
+    if(STY[was]){ fade(0,.3); next=ctx.currentTime+.35; setTimeout(function(){ if(style===s) fade(vol*.9,1); },330); }
+    else { next=ctx.currentTime+.1; fade(vol*.9,1.8); }
+    if(!timer) timer=setInterval(tick,25); onChange(); return true;
+  }
+  function setVol(v){ vol=v; save(); if(ctx&&STY[style]) fade(vol*.9,.15); if(audio) audio.volume=vol; }
+  function saved(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(e){ return {}; } }
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ if(ctx) ctx.suspend(); if(audio&&style==='eigene') audio.pause(); }
+    else { if(ctx&&STY[style]) ctx.resume(); if(audio&&style==='eigene') audio.play().catch(function(){}); }
+  });
+  return {set:set,setVol:setVol,saved:saved,loadTracks:loadTracks,addFiles:addFiles,removeTrack:removeTrack,next:function(){ playTrack(ti+1); },
+    get style(){ return style; },get tracks(){ return tracks; },get current(){ return tracks[ti]; },get memOnly(){ return memOnly; },onChange:function(f){ onChange=f; }};
+})();
+function initMusicUI(){
+  var sv=Music.saved(), sel=$('music'), vr=$('mvol');
+  function upd(){ var n=Music.tracks.length; sel.querySelector('[value=eigene]').textContent='📁 Eigene Musik ('+n+')';
+    sel.value=Music.style; $('mnext').classList.toggle('hidden',!(Music.style==='eigene'&&n>1));
+    $('mnow').textContent=Music.style==='eigene'&&Music.current?'▶ '+Music.current.name:''; }
+  Music.onChange(upd);
+  if(sv.vol!=null) vr.value=Math.round(sv.vol*100); Music.setVol(+vr.value/100);
+  Music.loadTracks().then(function(){
+    var want=sv.style||'off'; if(want==='eigene'&&!Music.tracks.length) want='off';
+    upd(); sel.value=want;
+    if(want!=='off'){ $('mhint').classList.remove('hidden');
+      var go=function(){ document.removeEventListener('pointerdown',go,true); if(Music.style==='off'){ Music.set(want); } $('mhint').classList.add('hidden'); };
+      document.addEventListener('pointerdown',go,true); }
+  });
+  sel.addEventListener('change',function(){ $('mhint').classList.add('hidden');
+    if(sel.value==='eigene'&&!Music.tracks.length){ sel.value=Music.style; $('mfile').click(); return; } Music.set(sel.value); });
+  vr.addEventListener('input',function(){ Music.setVol(+vr.value/100); });
+  $('madd').addEventListener('click',function(){ $('mfile').click(); });
+  $('mnext').addEventListener('click',function(){ Music.next(); });
+  $('mlist').addEventListener('click',showTracks);
+  $('mfile').addEventListener('change',function(e){ var n0=Music.tracks.length, fs=[].slice.call(e.target.files); e.target.value='';
+    Music.addFiles(fs).then(function(){ if(Music.tracks.length>n0){ Music.set('eigene'); toast((Music.tracks.length-n0)+' Titel hinzugefügt'+(Music.memOnly?' (nur für diese Sitzung)':'')); }
+      else toast('Keine Audiodatei erkannt (mp3, m4a, wav, ogg …)'); upd(); }); });
+}
+function showTracks(){
+  var T=Music.tracks;
+  var h='<h2>🎵 Eigene Musik</h2>'+(T.length?'<ol style="padding-left:1.3rem">'+T.map(function(t){ return '<li style="margin:.35rem 0">'+esc(t.name)+' <button type="button" class="sec" data-del="'+t.id+'" style="min-height:34px;padding:.1rem .6rem;font-size:.8rem">entfernen</button></li>'; }).join('')+'</ol>':'<p>Noch keine eigenen Titel.</p>')+
+    '<p style="font-size:.85rem;color:var(--muted)">Die Titel bleiben in diesem Browser gespeichert und laufen nacheinander in Dauerschleife.'+(Music.memOnly?' <b>Hinweis:</b> Dein Browser erlaubt hier kein dauerhaftes Speichern – die Titel gelten nur für diese Sitzung.':'')+'</p>'+
+    '<div class="act"><button type="button" class="sec" id="mAddM">Titel hinzufügen</button><button type="button" data-act="close">Schließen</button></div>';
+  showModal(h);
+  $('mAddM').addEventListener('click',function(){ $('mfile').click(); hideModal(); });
+  [].forEach.call(document.querySelectorAll('[data-del]'),function(b){ b.addEventListener('click',function(){ var id=b.getAttribute('data-del'); var n=Number(id); Music.removeTrack(isNaN(n)?id:n); showTracks(); }); });
+}
+
+/* ---------- Ereignisse ---------- */
+function onCard(c){
+  if(!S||S.phase!=='play'||S.turn!==0||!UI.resolve){ if(S&&S.phase==='play') toast('Warte, bis du am Zug bist.'); return; }
+  if(legalCards(S.hands[0],S.trick).indexOf(c)<0){ toast(illegalReason(c)); return; }
+  if(UI.sel===c){ var r=UI.resolve; UI.resolve=null; r(c); return; }
+  UI.sel=c; render();
+}
+function handle(act,el){
+  switch(act){
+    case 'card': onCard(parseInt(el.getAttribute('data-c'),10)); break;
+    case 'playsel': if(UI.sel!==null&&UI.resolve&&S.phase==='play'){ var r=UI.resolve; UI.resolve=null; r(UI.sel); } break;
+    case 'bid': var b=parseInt(el.getAttribute('data-b'),10);
+      if(S.phase==='bid'&&S.turn===0&&UI.resolve){ if(!isBidAllowed(S,0,b)){ toast('Diese Ansage ist nicht erlaubt.'); break; } var r2=UI.resolve; UI.resolve=null; r2(b); } break;
+    case 'tip': if(!UI.resolve) break; UI.tip='Profi rechnet …'; render();
+      setTimeout(function(){ if(!UI.resolve) return; UI.tip=S.phase==='bid'?bidTip():cardTip(); render(); },30); break;
+    case 'trump': if(UI.resolve&&S.phase==='trump'){ var r3=UI.resolve; UI.resolve=null; r3(parseInt(el.getAttribute('data-s'),10)); } break;
+    case 'next': if(UI.resolve&&S.phase==='roundEnd'){ var r4=UI.resolve; UI.resolve=null; r4(true); } break;
+    case 'table': showBlock(); break;
+    case 'last': showLast(); break;
+    case 'rules': showRules(el.getAttribute('data-sec')); break;
+    case 'goto': var e=$(el.getAttribute('data-sec')); if(e) e.scrollIntoView({block:'start',behavior:'smooth'}); break;
+    case 'close': hideModal(); if(S&&S.phase==='roundEnd') showRoundResult(); else if(S&&S.phase==='trump') showTrumpChoice(); else if(S&&S.phase==='over') showEnd(); break;
+    case 'again': var c={nP:S.nP,diff:S.diff,speed:S.speed,rule:S.rule,help:S.help,name:S.players[0]}; newGame(c); hideModal(); break;
+    case 'tomenu': GEN++; S=null; showScreen('menu'); break;
+  }
+}
+document.addEventListener('click',function(e){
+  var el=e.target.closest?e.target.closest('[data-act]'):null; if(!el||el.disabled) return;
+  handle(el.getAttribute('data-act'),el);
+});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'&&e.key!==' ') return;
+  var el=e.target.closest&&e.target.closest('.card[data-act]'); if(!el) return; e.preventDefault(); handle('card',el);
+});
+function showScreen(w){
+  $('menu').classList.toggle('hidden',w!=='menu'); $('game').classList.toggle('hidden',w!=='game');
+  ['bHelp','bTable','bMenu'].forEach(function(id){ $(id).classList.toggle('hidden',w!=='game'); });
+  if(w==='menu'){ $('hInfo').textContent=''; $('bResume').classList.toggle('hidden',!load(SAVE)); hideModal(); }
+}
+$('bStart').addEventListener('click',function(){
+  var c={name:($('mName').value||'').trim().slice(0,12)||'Du',nP:parseInt($('mN').value,10)||4,diff:$('mDiff').value,speed:$('mSpeed').value,rule:$('mRule').checked,help:$('mHelp').checked};
+  if([3,4,5,6].indexOf(c.nP)<0) c.nP=4; if(['easy','medium','profi'].indexOf(c.diff)<0) c.diff='profi'; if(SPEED[c.speed]===undefined) c.speed='normal';
+  store(CFG,c); store(SAVE,null); newGame(c);
+});
+$('bResume').addEventListener('click',function(){
+  var s=load(SAVE); if(!s||!s.players) return;
+  GEN++; S=s; UI.resolve=null; UI.sel=null; UI.tip=''; UI.think=-1;
+  if(S.phase==='play'&&S.trick.length&&S.trick.length<S.nP){ /* laufender Stich bleibt erhalten */ }
+  showScreen('game'); safe(run());
+});
+$('bRules').addEventListener('click',function(){ if(S&&(S.phase==='trump'||S.phase==='roundEnd')&&UI.resolve){ toast('Bitte erst das Fenster abschließen.'); return; } showRules(); });
+$('bRules2').addEventListener('click',function(){ showRules(); });
+$('bTable').addEventListener('click',function(){ if(S&&(S.phase==='trump'||S.phase==='roundEnd')&&UI.resolve) return; showBlock(); });
+$('bHelp').addEventListener('click',function(){ if(!S) return; S.help=!S.help; render(); toast('Hilfemodus '+(S.help?'an':'aus')); });
+$('bMenu').addEventListener('click',function(){ if(!S) return; if(!window.confirm('Zurück zum Menü? Der Spielstand bleibt gespeichert.')) return; save(); GEN++; S=null; UI.resolve=null; showScreen('menu'); });
+var rz=null; window.addEventListener('resize',function(){ clearTimeout(rz); rz=setTimeout(function(){ if(S&&S.hands) renderHand(); },120); });
+(function(){
+  var c=load(CFG);
+  if(c){ $('mName').value=c.name||'Du'; $('mN').value=String(c.nP||4); $('mDiff').value=c.diff||'profi'; $('mSpeed').value=c.speed||'normal'; $('mRule').checked=c.rule!==false; $('mHelp').checked=c.help!==false; }
+  showScreen('menu');
+  initMusicUI();
+})();
+</script>
+</body>
+</html>

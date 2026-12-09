@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skat gegen den Computer</title>
+<style>
+:root{--cw:clamp(40px,8.4vw,74px);--ocw:clamp(22px,3.6vw,36px);--gold:#ffd54a;--txt:#f4f4f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;color:var(--txt);min-height:100vh;
+  background:radial-gradient(circle at 50% 35%,#1c7d4e 0%,#0e4a2e 60%,#08301d 100%)}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:.5rem .9rem;background:#e9ecef;color:#111;font-weight:600}
+button:hover{filter:brightness(1.08)}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--gold)}
+button.sel{background:#4ade80}
+header{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.55rem 1rem;background:rgba(0,0,0,.35)}
+header h1{font-size:1.15rem;margin:0}
+.scores{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.95rem}
+.scores b{color:var(--gold)}
+.hdr-right{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+select{font:inherit;border-radius:6px;padding:.3rem}
+main{max-width:1150px;margin:0 auto;padding:.5rem}
+.table{display:grid;grid-template-columns:1fr minmax(0,2.2fr) 1fr;gap:.5rem;align-items:start}
+.seat{background:rgba(0,0,0,.22);border-radius:12px;padding:.5rem;min-height:120px;position:relative}
+.seat .name{font-weight:700}
+.seat .role{font-size:.8rem;opacity:.9}
+.badge{display:inline-block;background:var(--gold);color:#111;border-radius:6px;padding:0 .35rem;font-size:.75rem;font-weight:700;margin-left:.3rem}
+.ocards{display:flex;flex-wrap:wrap;margin-top:.4rem;padding-left:calc(var(--ocw)*.55)}
+.ocards .card{--cw:var(--ocw);margin-left:calc(var(--ocw)*-.55)}
+.ocards.open{padding-left:0}
+.ocards.open .card{margin-left:0;margin:1px}
+.bubble{display:inline-block;margin-top:.4rem;background:#fff;color:#111;border-radius:10px;padding:.15rem .55rem;font-weight:700;min-height:1.4em;font-size:.9rem}
+.bubble:empty{visibility:hidden}
+.center{position:relative;background:rgba(0,0,0,.15);border-radius:14px;height:calc(var(--cw)*3.1);min-height:190px}
+.slot{position:absolute}
+.slot.w{left:8%;top:12%;transform:rotate(-8deg)}
+.slot.e{right:8%;top:12%;transform:rotate(8deg)}
+.slot.s{left:50%;bottom:6%;transform:translateX(-50%)}
+.skatbox{position:absolute;left:50%;top:10%;transform:translateX(-50%);text-align:center;font-size:.8rem}
+.skatbox .cards{display:flex;gap:4px;justify-content:center}
+.ginfo{position:absolute;left:.6rem;bottom:.4rem;font-size:.8rem;opacity:.9;max-width:40%}
+.lasttrick{position:absolute;right:.6rem;bottom:.4rem;font-size:.8rem;opacity:.9;text-align:right;max-width:40%}
+.card{width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.1);background:#fff;color:#111;
+  box-shadow:0 2px 5px rgba(0,0,0,.45);position:relative;display:inline-flex;flex-direction:column;
+  padding:calc(var(--cw)*.06);font-weight:800;user-select:none;flex:none;border:1px solid #bbb;transition:transform .12s}
+.card .tl{font-size:calc(var(--cw)*.27);line-height:1;text-align:left}
+.card .mid{font-size:calc(var(--cw)*.55);line-height:1;margin:auto}
+.card .br{font-size:calc(var(--cw)*.27);line-height:1;text-align:right;transform:rotate(180deg)}
+.card.back{background:repeating-linear-gradient(45deg,#1e3a8a 0 5px,#2b4fb5 5px 10px);border:3px solid #fff}
+.s-C{color:#111}.s-S{color:#178a2c}.s-H{color:#d4151b}.s-D{color:#e38600}
+.controls{background:rgba(0,0,0,.3);border-radius:12px;margin:.5rem 0;padding:.6rem .8rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
+#msg{font-weight:600}
+#btns{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.gc{display:flex;flex-direction:column;gap:.45rem;width:100%}
+.gc .row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.gc label{display:flex;gap:.3rem;align-items:center;font-size:.9rem}
+.warn{color:#ffb4b4;font-weight:700}
+.hand{display:flex;justify-content:center;padding:1.2rem .3rem .6rem;min-height:calc(var(--cw)*1.45 + 1.8rem)}
+.hand .card+.card{margin-left:calc(var(--cw)*-.22)}
+.hand .card.playable{cursor:pointer;transform:translateY(-10px);box-shadow:0 0 0 3px var(--gold),0 4px 8px rgba(0,0,0,.5)}
+.hand .card.dim{filter:brightness(.62)}
+.hand .card.pick{cursor:pointer}
+.hand .card.selected{transform:translateY(-20px);box-shadow:0 0 0 3px #4ade80,0 4px 8px rgba(0,0,0,.5)}
+.hand .card.new::after{content:"Skat";position:absolute;top:-1.1rem;left:0;right:0;text-align:center;font-size:.7rem;color:var(--gold)}
+.bottom{display:grid;grid-template-columns:1fr 1.4fr;gap:.5rem;margin-top:.3rem}
+.panel{background:rgba(0,0,0,.25);border-radius:12px;padding:.5rem .7rem;font-size:.85rem}
+.panel h2{font-size:.95rem;margin:.1rem 0 .4rem}
+#log{max-height:220px;overflow:auto;margin:0;padding:0;list-style:none}
+#log li{padding:.1rem 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.listwrap{max-height:220px;overflow:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:.2rem .35rem;border-bottom:1px solid rgba(255,255,255,.15);text-align:left;white-space:nowrap}
+td.num,th.num{text-align:right}
+.pos{color:#86efac}.neg{color:#fca5a5}
+details{font-size:.85rem}
+@media (max-width:700px){
+  .table{grid-template-columns:1fr 1fr}
+  .center{grid-column:1 / span 2;grid-row:2}
+  .bottom{grid-template-columns:1fr}
+  .hand .card+.card{margin-left:calc(var(--cw)*-.4)}
+  .ginfo,.lasttrick{max-width:48%}
+}
+@media (prefers-color-scheme:light){
+  body{background:radial-gradient(circle at 50% 35%,#2a9a62 0%,#18683f 60%,#0f4a2c 100%)}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>🂡 Skat gegen den Computer</h1>
+  <div class="scores" id="scores"></div>
+  <div class="hdr-right">
+    <label>Tempo <select id="speed"><option value="1.6">langsam</option><option value="1" selected>normal</option><option value="0.45">schnell</option></select></label>
+    <button type="button" id="resetBtn">Liste zurücksetzen</button>
+  </div>
+</header>
+<main>
+  <div class="table">
+    <div class="seat" id="seat1"></div>
+    <div class="center" id="center">
+      <div class="skatbox" id="skatbox"></div>
+      <div class="slot w" id="slot1"></div>
+      <div class="slot e" id="slot2"></div>
+      <div class="slot s" id="slot0"></div>
+      <div class="ginfo" id="ginfo"></div>
+      <div class="lasttrick" id="lasttrick"></div>
+    </div>
+    <div class="seat" id="seat2"></div>
+  </div>
+  <div class="controls">
+    <div id="msg" aria-live="polite"></div>
+    <div id="btns"></div>
+  </div>
+  <div class="hand" id="hand"></div>
+  <div class="bottom">
+    <div class="panel"><h2>Verlauf</h2><ul id="log"></ul></div>
+    <div class="panel"><h2>Spielliste</h2><div class="listwrap"><table id="list"></table></div>
+      <details><summary>Kurzregeln &amp; Bedienung</summary>
+        <p>32 Karten, je 10 Karten, 2 im Skat. Reihenfolge der Trümpfe: Kreuz-Bube, Pik-Bube, Herz-Bube, Karo-Bube, dann A, 10, K, D, 9, 8, 7 der Trumpffarbe (beim Grand nur Buben). Der Alleinspieler gewinnt mit mindestens 61 Augen, beim Null darf er keinen Stich machen.</p>
+        <p>Spielwert = (Spitzen + 1 + Hand/Schneider/Schwarz/Ansagen) × Grundwert (Karo 9, Herz 10, Pik 11, Kreuz 12, Grand 24). Null 23, Null Hand 35, Null Ouvert 46, Null Ouvert Hand 59. Gewonnen: +Spielwert, verloren: −2 × Spielwert. Liegt der Spielwert unter dem Reizwert, ist das Spiel überreizt und verloren.</p>
+        <p>Bedienung: Spielbare Karten sind gelb umrandet – einfach anklicken.</p>
+      </details>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const AUTO = !!window.SKAT_AUTO;              // Testmodus: alle Spieler sind Computer
+const SUITS = ['C','S','H','D'];
+const SYM = {C:'♣',S:'♠',H:'♥',D:'♦'};
+const SNAME = {C:'Kreuz',S:'Pik',H:'Herz',D:'Karo'};
+const RANKS = ['7','8','9','10','J','Q','K','A'];
+const RLAB = {'7':'7','8':'8','9':'9','10':'10','J':'B','Q':'D','K':'K','A':'A'};
+const PTS = {'7':0,'8':0,'9':0,'10':10,'J':2,'Q':3,'K':4,'A':11};
+const BASE = {D:9,H:10,S:11,C:12,G:24};
+const JORD = {C:4,S:3,H:2,D:1};
+const NORM = ['7','8','9','Q','K','10','A'];
+const NULLORD = ['7','8','9','10','J','Q','K','A'];
+const NAMES = ['Du','Anna','Ben'];
+const BIDS = (() => { const s = new Set([23,35,46,59]);
+  for (const b of [9,10,11,12]) for (let m=2;m<=18;m++) s.add(b*m);
+  for (let m=2;m<=11;m++) s.add(24*m);
+  return [...s].filter(v=>v>=18).sort((a,b)=>a-b); })();
+const DECK = []; for (const s of SUITS) for (const r of RANKS) DECK.push({s,r,id:s+r});
+
+const isHuman = p => p===0 && !AUTO;
+const v3 = (p,du,er) => p===0 ? du : er;
+const sumPts = cs => cs.reduce((a,c)=>a+PTS[c.r],0);
+const minBy = (a,f) => a.reduce((b,x)=>f(x)<f(b)?x:b);
+const maxBy = (a,f) => a.reduce((b,x)=>f(x)>f(b)?x:b);
+const cardTxt = c => SYM[c.s]+RLAB[c.r];
+
+/* ---------- Regeln ---------- */
+function isTrump(c,g){ if(g.type==='N') return false; if(c.r==='J') return true; return c.s===g.type; }
+function eff(c,g){ return isTrump(c,g) ? 'T' : c.s; }
+function power(c,g){ if(g.type==='N') return NULLORD.indexOf(c.r); if(c.r==='J') return 100+JORD[c.s]; return NORM.indexOf(c.r); }
+function trickWinnerIdx(tr,g){ let b=0;
+  for(let i=1;i<tr.length;i++){ const c=tr[i].card,w=tr[b].card,ec=eff(c,g),ew=eff(w,g);
+    if(ec===ew){ if(power(c,g)>power(w,g)) b=i; } else if(ec==='T') b=i; }
+  return b; }
+function legalMoves(hand,tr,g){ if(!tr.length) return hand.slice();
+  const led=eff(tr[0].card,g); const f=hand.filter(c=>eff(c,g)===led); return f.length?f:hand.slice(); }
+function trumpOrder(type){ const o=['CJ','SJ','HJ','DJ']; if(type!=='G') for(const r of ['A','10','K','Q','9','8','7']) o.push(type+r); return o; }
+function matadors(cards,type){ const ids=new Set(cards.map(c=>c.id)), o=trumpOrder(type), mit=ids.has(o[0]); let n=0;
+  for(const id of o){ if(ids.has(id)===mit) n++; else break; } return {mit,n}; }
+function nullValue(g){ return g.ouvert ? (g.hand?59:46) : (g.hand?35:23); }
+function gameName(g){ if(g.type==='N') return 'Null'+(g.ouvert?' Ouvert':'')+(g.hand?' Hand':'');
+  let n=g.type==='G'?'Grand':SNAME[g.type]; if(g.hand) n+=' Hand';
+  if(g.schwarzAnn) n+=', Schwarz angesagt'; else if(g.schneiderAnn) n+=', Schneider angesagt'; return n; }
+function minGameValue(type,cards,o){ // Wert bei Gewinn ohne zusätzlichen Schneider
+  if(type==='N') return nullValue({ouvert:o.ouvert,hand:o.hand});
+  const m=matadors(cards,type); let mult=m.n+1+(o.hand?1:0);
+  if(o.schwarzAnn) mult+=4; else if(o.schneiderAnn) mult+=2;
+  return {value:mult*BASE[type],m}; }
+
+/* ---------- Sortierung ---------- */
+function sortHand(h,g){
+  const t=g?g.type:null, order=['C','H','S','D'];
+  const key=c=>{ if(t!=='N'&&c.r==='J') return [0,-JORD[c.s]];
+    const grp=(t&&t!=='N'&&t!=='G'&&c.s===t)?1:2+order.indexOf(c.s);
+    const rk=t==='N'?NULLORD.indexOf(c.r):NORM.indexOf(c.r); return [grp,-rk]; };
+  return h.slice().sort((a,b)=>{const x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1];}); }
+
+/* ---------- KI: Bewertung ---------- */
+const JV={C:2,S:1.75,H:1.5,D:1.25};
+function evalSuit(h,s){ const tr=h.filter(c=>c.r==='J'||c.s===s); let sc=0;
+  for(const c of tr) sc += c.r==='J' ? JV[c.s] : c.r==='A'?1.25 : c.r==='10'?1 : 0.6;
+  sc += Math.max(0,tr.length-4)*0.5;
+  for(const t of SUITS){ if(t===s) continue; const cs=h.filter(c=>c.s===t&&c.r!=='J');
+    const A=cs.some(c=>c.r==='A'), T=cs.some(c=>c.r==='10');
+    if(A) sc+=1; if(A&&T) sc+=0.75; if(!cs.length&&tr.length>=5) sc+=0.4;
+    if(!A&&cs.length) sc-=0.2*Math.min(cs.length,2); if(T&&!A&&cs.length===1) sc-=0.3; }
+  if(tr.length<5) sc-=1.5*(5-tr.length);
+  return sc; }
+function evalGrand(h){ let sc=0; const j=h.filter(c=>c.r==='J'); for(const c of j) sc+=JV[c.s];
+  for(const t of SUITS){ const cs=h.filter(c=>c.s===t&&c.r!=='J'); const A=cs.some(c=>c.r==='A'), T=cs.some(c=>c.r==='10');
+    if(A) sc+=1.5; if(A&&T) sc+=1; else if(T&&cs.length>=3) sc+=0.4;
+    if(A&&cs.length>=4) sc+=0.5*(cs.length-3); if(!A&&cs.length) sc-=0.3*Math.min(cs.length,2); }
+  if(j.length<2) sc-=3; if(!j.some(c=>c.s==='C'||c.s==='S')) sc-=1;
+  return sc; }
+const TH={suit:5.5,grand:8.5};
+function nullUnsafe(h){ let bad=0, badLen=0;
+  for(const t of SUITS){ const cs=h.filter(c=>c.s===t).map(c=>NULLORD.indexOf(c.r)).sort((a,b)=>a-b);
+    if(cs.some((v,k)=>v>2*k)){ bad++; badLen=Math.max(badLen,cs.length);} }
+  return {bad,badLen}; }
+function aiPlan(h){ let best={max:0,type:null,hand:false};
+  const consider=(v,type,hand)=>{ if(v>best.max) best={max:v,type,hand}; };
+  for(const s of SUITS){ const sc=evalSuit(h,s); if(sc>=TH.suit){ const m=matadors(h,s); const hand=sc>=TH.suit+3.5;
+    consider((m.n+1+(hand?1:0))*BASE[s],s,hand); } }
+  const gs=evalGrand(h); if(gs>=TH.grand){ const m=matadors(h,'G'); const hand=gs>=TH.grand+3; consider((m.n+1+(hand?1:0))*24,'G',hand); }
+  const nu=nullUnsafe(h); if(nu.bad===0) consider(35,'N',true); else if(nu.bad===1&&nu.badLen<=2) consider(23,'N',false);
+  return best; }
+function plan(p){ if(!G.plans[p]) G.plans[p]=aiPlan(G.hands[p]); return G.plans[p]; }
+function aiChooseWithSkat(all,bid){ let best=null;
+  const cand=(sc,v,game,disc)=>{ const s=v>=bid?sc:sc-50+v/bid*10; if(!best||s>best.s) best={s,game,disc}; };
+  for(let i=0;i<12;i++) for(let j=i+1;j<12;j++){
+    const disc=[all[i],all[j]], rest=all.filter((_,k)=>k!==i&&k!==j), dp=sumPts(disc)*0.03;
+    for(const s of SUITS){ const lostT=disc.filter(c=>c.r==='J'||c.s===s).length;
+      const m=matadors(all,s); cand(evalSuit(rest,s)-TH.suit+dp-1.5*lostT,(m.n+1)*BASE[s],{type:s},disc); }
+    const mg=matadors(all,'G'); cand(evalGrand(rest)-TH.grand+dp-2*disc.filter(c=>c.r==='J').length,(mg.n+1)*24,{type:'G'},disc);
+    if(nullUnsafe(rest).bad===0){ cand(0.5,23,{type:'N'},disc); cand(0.3,46,{type:'N',ouvert:true},disc); }
+  }
+  return best; }
+
+/* ---------- KI: Kartenspiel ---------- */
+function unknown(p){ const mine=new Set(G.hands[p].map(c=>c.id));
+  const sk=p===G.declarer?new Set(G.skat.map(c=>c.id)):new Set();
+  return DECK.filter(c=>!G.played.has(c.id)&&!mine.has(c.id)&&!sk.has(c.id)); }
+function isBoss(c,p){ const g=G.game,e=eff(c,g),pw=power(c,g); return !unknown(p).some(u=>eff(u,g)===e&&power(u,g)>pw); }
+function cheap(c){ const g=G.game; let v=PTS[c.r]; if(isTrump(c,g)) v+=12+power(c,g)%100+(c.r==='J'?10+JORD[c.s]:0); return v; }
+function aiPlay(p,legal){ if(legal.length===1) return legal[0]; return G.game.type==='N'?aiNull(p,legal):aiSuit(p,legal); }
+function aiSuit(p,legal){
+  const g=G.game,d=G.declarer,amD=p===d,tr=G.trick;
+  if(!tr.length){
+    if(amD){ const myT=legal.filter(c=>isTrump(c,g)), unkT=unknown(p).filter(c=>isTrump(c,g)).length;
+      if(myT.length&&unkT>0){ const top=maxBy(myT,c=>power(c,g)); if(isBoss(top,p)) return top;
+        if(myT.length>=unkT||myT.length>=3) return minBy(myT,cheap); }
+      const side=legal.filter(c=>!isTrump(c,g)), boss=side.filter(c=>isBoss(c,p));
+      if(boss.length) return maxBy(boss,c=>PTS[c.r]);
+      return side.length?minBy(side,cheap):minBy(legal,cheap); }
+    const side=legal.filter(c=>!isTrump(c,g)), dv=G.voids[d];
+    const boss=side.filter(c=>isBoss(c,p)&&!dv.has(c.s)); if(boss.length) return maxBy(boss,c=>PTS[c.r]);
+    const safe=side.filter(c=>!dv.has(c.s)&&c.r!=='10'); if(safe.length) return minBy(safe,cheap);
+    return side.length?minBy(side,cheap):minBy(legal,cheap);
+  }
+  const wi=trickWinnerIdx(tr,g), wp=tr[wi].player, wc=tr[wi].card, last=tr.length===2;
+  const led=eff(tr[0].card,g), trickPts=sumPts(tr.map(x=>x.card));
+  const wins=legal.filter(c=>trickWinnerIdx([...tr,{player:p,card:c}],g)===tr.length);
+  const schmier=()=>{ const side=legal.filter(c=>!isTrump(c,g)&&PTS[c.r]>=10); if(side.length) return maxBy(side,c=>PTS[c.r]);
+    const nj=legal.filter(c=>c.r!=='J'); const pool=nj.length?nj:legal; return maxBy(pool,c=>PTS[c.r]*100-cheap(c)); };
+  if(!amD&&wp!==d){ // Partner liegt vorn
+    if(last) return schmier();
+    const safe=isBoss(wc,p)&&(eff(wc,g)==='T'||!G.voids[d].has(led));
+    return safe?schmier():minBy(legal,cheap); }
+  if(wins.length){
+    const cost=c=>(isTrump(c,g)?20+cheap(c):0)-PTS[c.r];
+    if(last) return minBy(wins,cost);
+    const nxt=(p+1)%3, nxtOpp=amD||nxt===d;
+    const bossW=wins.filter(c=>isBoss(c,p)&&(eff(c,g)==='T'||!(nxtOpp&&G.voids[nxt].has(c.s))));
+    const sideBoss=bossW.filter(c=>!isTrump(c,g)); if(sideBoss.length) return maxBy(sideBoss,c=>PTS[c.r]);
+    if(bossW.length) return minBy(bossW,cheap);
+    if(trickPts>=10) return minBy(wins,cost);
+  }
+  return minBy(legal,cheap);
+}
+function aiNull(p,legal){
+  const g=G.game,d=G.declarer,tr=G.trick,amD=p===d,pw=c=>NULLORD.indexOf(c.r);
+  if(!tr.length){
+    if(amD){ const unk=unknown(p); return minBy(legal,c=>{ const lo=unk.filter(u=>u.s===c.s&&pw(u)<pw(c)).length, hi=unk.filter(u=>u.s===c.s&&pw(u)>pw(c)).length;
+      return hi===0?1000+pw(c):lo*10-hi; }); }
+    const pool=legal.filter(c=>!G.voids[d].has(c.s)); return minBy(pool.length?pool:legal,pw); }
+  const led=tr[0].card.s, following=legal.some(c=>c.s===led);
+  const wi=trickWinnerIdx(tr,g), wc=tr[wi].card, wp=tr[wi].player;
+  const under=legal.filter(c=>c.s===led&&pw(c)<pw(wc));
+  if(amD){ if(following){ if(under.length) return maxBy(under,pw); return tr.length===2?maxBy(legal,pw):minBy(legal,pw); }
+    return maxBy(legal,pw); }
+  const declPlayed=tr.some(x=>x.player===d);
+  if(declPlayed){ if(wp===d&&following) return under.length?maxBy(under,pw):maxBy(legal,pw); return maxBy(legal,pw); }
+  if(following) return under.length?maxBy(under,pw):minBy(legal,pw);
+  return maxBy(legal,pw);
+}
+
+/* ---------- Zustand ---------- */
+let G=null, dealer=2;
+const UI={legal:null,playRes:null,discard:null,discardRes:null,newIds:null};
+let store={scores:[0,0,0],list:[],dealer:2};
+try{ const s=JSON.parse(localStorage.getItem('skat-v1')||'null'); if(s&&s.scores) store=s; }catch(e){}
+dealer=store.dealer??2;
+const save=()=>{ try{ localStorage.setItem('skat-v1',JSON.stringify(store)); }catch(e){} };
+const speed=()=>AUTO?0:parseFloat($('#speed').value)||1;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms*speed()));
+
+function newDeal(){
+  const d=DECK.slice(); for(let i=d.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [d[i],d[j]]=[d[j],d[i]]; }
+  G={dealer,hands:[d.slice(0,10),d.slice(10,20),d.slice(20,30)],skat:d.slice(30),plans:[null,null,null],
+     declarer:null,bid:0,game:null,trick:[],won:[[],[],[]],tricks:[0,0,0],played:new Set(),voids:[new Set(),new Set(),new Set()],
+     phase:'bid',bubbles:['','',''],lastTrick:null,showSkat:false,decl12:null};
+}
+
+/* ---------- Darstellung ---------- */
+function cardEl(c,cls=''){ const e=document.createElement('div');
+  if(!c){ e.className='card back '+cls; e.setAttribute('aria-label','verdeckte Karte'); return e; }
+  e.className=`card s-${c.s} ${cls}`; e.dataset.id=c.id; e.setAttribute('aria-label',`${SNAME[c.s]} ${({J:'Bube',Q:'Dame',K:'König',A:'Ass'})[c.r]||c.r}`);
+  e.innerHTML=`<span class="tl">${RLAB[c.r]}<br>${SYM[c.s]}</span><span class="mid">${SYM[c.s]}</span><span class="br">${RLAB[c.r]}</span>`;
+  return e; }
+function log(t){ const li=document.createElement('li'); li.textContent=t; const l=$('#log'); l.prepend(li); while(l.children.length>80) l.lastChild.remove(); }
+function setMsg(t){ $('#msg').textContent=t; }
+function bubble(p,t){ G.bubbles[p]=t; render(); }
+function roleText(p){ if(!G) return ''; const vh=(G.dealer+1)%3, mh=(G.dealer+2)%3;
+  const pos=p===vh?'Vorhand':p===mh?'Mittelhand':'Hinterhand (gibt)';
+  if(G.declarer===null) return pos; return pos+' · '+(p===G.declarer?'Alleinspieler':'Gegenspieler'); }
+function render(){
+  const sc=$('#scores'); sc.innerHTML=NAMES.map((n,i)=>`<span>${n}: <b>${store.scores[i]}</b></span>`).join('');
+  if(!G) return;
+  for(const p of [1,2]){ const s=$('#seat'+p);
+    const open=G.game&&G.game.type==='N'&&G.game.ouvert&&G.declarer===p&&G.phase==='play' || G.phase==='end';
+    s.innerHTML=`<div class="name">${NAMES[p]}${G.declarer===p?'<span class="badge">Alleinspieler</span>':''}</div>
+      <div class="role">${roleText(p)} · Stiche: ${G.tricks[p]}</div><div class="bubble">${G.bubbles[p]||''}</div>`;
+    const oc=document.createElement('div'); oc.className='ocards'+(open?' open':'');
+    const hs=open?sortHand(G.hands[p],G.game):G.hands[p];
+    for(const c of hs) oc.appendChild(open?cardEl(c):cardEl(null)); s.appendChild(oc); }
+  for(const p of [0,1,2]){ const sl=$('#slot'+p); sl.innerHTML=''; const t=G.trick.find(x=>x.player===p); if(t) sl.appendChild(cardEl(t.card)); }
+  const sk=$('#skatbox'); sk.innerHTML='';
+  if(G.phase==='bid'||G.phase==='end'||(G.phase==='declare'&&G.skat.length===2&&!G.showSkatTaken)){
+    if(G.skat.length===2&&G.phase!=='play'){ sk.innerHTML='<div>Skat</div>'; const w=document.createElement('div'); w.className='cards';
+      for(const c of G.skat) w.appendChild(G.phase==='end'?cardEl(c):cardEl(null)); sk.appendChild(w); } }
+  const gi=$('#ginfo');
+  gi.innerHTML=G.game?`<b>${gameName(G.game)}</b><br>${NAMES[G.declarer]} · Reizwert ${G.bid}`:(G.bid?`Reizen: ${G.bid}`:'Reizen');
+  $('#lasttrick').innerHTML=G.lastTrick?`Letzter Stich: ${G.lastTrick.cards.map(cardTxt).join(' ')}<br>→ ${NAMES[G.lastTrick.winner]}`:'';
+  const h=$('#hand'); h.innerHTML='';
+  const own=AUTO?G.hands[0]:sortHand(G.hands[0],G.game);
+  for(const c of own){ let cls='';
+    if(UI.legal) cls=UI.legal.has(c.id)?'playable':'dim';
+    if(UI.discard){ cls='pick'+(UI.discard.has(c.id)?' selected':''); }
+    if(UI.newIds&&UI.newIds.has(c.id)) cls+=' new';
+    const e=cardEl(c,cls); if(cls.includes('playable')||UI.discard){ e.tabIndex=0; e.setAttribute('role','button'); }
+    h.appendChild(e); }
+  $('#seat1').style.outline=$('#seat2').style.outline='';
+}
+function onCardActivate(id){ if(!G) return; const c=G.hands[0].find(x=>x.id===id); if(!c) return;
+  if(UI.playRes&&UI.legal&&UI.legal.has(id)){ const r=UI.playRes; UI.playRes=null; UI.legal=null; r(c); return; }
+  if(UI.discard){ if(UI.discard.has(id)) UI.discard.delete(id); else if(UI.discard.size<2) UI.discard.add(id);
+    render(); const b=$('#discardBtn'); if(b) b.disabled=UI.discard.size!==2; } }
+$('#hand').addEventListener('click',e=>{ const c=e.target.closest('.card'); if(c&&c.dataset.id) onCardActivate(c.dataset.id); });
+$('#hand').addEventListener('keydown',e=>{ if(e.key!=='Enter'&&e.key!==' ') return; const c=e.target.closest('.card'); if(c&&c.dataset.id){ e.preventDefault(); onCardActivate(c.dataset.id);} });
+
+function ask(msg,opts){ return new Promise(res=>{ setMsg(msg); const b=$('#btns'); b.innerHTML='';
+  for(const o of opts){ const e=document.createElement('button'); e.type='button'; e.textContent=o.label; if(o.cls) e.className=o.cls;
+    e.addEventListener('click',()=>{ b.innerHTML=''; res(o.v); }); b.appendChild(e); }
+  const f=b.querySelector('button'); if(f) f.focus({preventScroll:true}); }); }
+function humanPlay(legal){ return new Promise(res=>{ UI.legal=new Set(legal.map(c=>c.id)); UI.playRes=res; setMsg('Du bist am Zug – spiele eine gelb markierte Karte.'); $('#btns').innerHTML=''; render(); }); }
+function chooseDiscard(){ return new Promise(res=>{ UI.discard=new Set(); setMsg('Wähle 2 Karten, die du in den Skat drückst.');
+  const b=$('#btns'); b.innerHTML=''; const e=document.createElement('button'); e.type='button'; e.id='discardBtn'; e.className='primary'; e.textContent='Drücken'; e.disabled=true;
+  e.addEventListener('click',()=>{ if(UI.discard.size!==2) return; const ids=[...UI.discard]; UI.discard=null; b.innerHTML='';
+    res(G.hands[0].filter(c=>ids.includes(c.id))); });
+  b.appendChild(e); render(); }); }
+function chooseGame(hand,cards){ return new Promise(res=>{
+  setMsg(`Spiel ansagen (Reizwert ${G.bid})`); const b=$('#btns'); b.innerHTML='';
+  const box=document.createElement('div'); box.className='gc';
+  const types=[['C','♣ Kreuz'],['S','♠ Pik'],['H','♥ Herz'],['D','♦ Karo'],['G','Grand'],['N','Null']];
+  box.innerHTML=`<div class="row" id="gcTypes"></div>
+    <div class="row"><label><input type="checkbox" id="gcOuv"> Ouvert (nur Null)</label>
+    ${hand?'<label><input type="checkbox" id="gcSchn"> Schneider angesagt</label><label><input type="checkbox" id="gcSchw"> Schwarz angesagt</label>':''}</div>
+    <div id="gcInfo" aria-live="polite"></div><div class="row"><button type="button" class="primary" id="gcGo" disabled>Spiel ansagen</button></div>`;
+  b.appendChild(box); let sel=null;
+  const tw=box.querySelector('#gcTypes');
+  for(const [t,l] of types){ const e=document.createElement('button'); e.type='button'; e.textContent=l; e.dataset.t=t;
+    e.addEventListener('click',()=>{ sel=t; upd(); }); tw.appendChild(e); }
+  const ouv=box.querySelector('#gcOuv'), schn=box.querySelector('#gcSchn'), schw=box.querySelector('#gcSchw');
+  [ouv,schn,schw].forEach(x=>x&&x.addEventListener('change',()=>{ if(x===schw&&schw.checked) schn.checked=true; if(x===schn&&!schn.checked&&schw) schw.checked=false; upd(); }));
+  const opts=()=>({hand,ouvert:sel==='N'&&ouv.checked,schneiderAnn:!!(schn&&schn.checked&&sel!=='N'),schwarzAnn:!!(schw&&schw.checked&&sel!=='N')});
+  function upd(){ tw.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x.dataset.t===sel));
+    ouv.disabled=sel!=='N'; if(schn){ schn.disabled=sel==='N'; schw.disabled=sel==='N'; }
+    const info=box.querySelector('#gcInfo'), go=box.querySelector('#gcGo');
+    if(!sel){ info.textContent='Wähle eine Spielart.'; go.disabled=true; return; }
+    const o=opts();
+    if(sel==='N'){ const v=nullValue(o); go.disabled=v<G.bid;
+      info.innerHTML=`Spielwert ${v}`+(v<G.bid?` <span class="warn">– reicht nicht für Reizwert ${G.bid}</span>`:''); return; }
+    const r=minGameValue(sel,cards,o); go.disabled=false;
+    info.innerHTML=`${r.m.mit?'mit':'ohne'} ${r.m.n}${hand?' (ohne Skat gezählt)':''} → Spielwert bei Gewinn mind. ${r.value}`+
+      (r.value<G.bid?` <span class="warn">– unter Reizwert ${G.bid}: Überreizt-Gefahr!</span>`:''); }
+  box.querySelector('#gcGo').addEventListener('click',()=>{ const o=opts(); b.innerHTML='';
+    res({type:sel,hand,ouvert:o.ouvert,schneiderAnn:o.schneiderAnn||o.schwarzAnn,schwarzAnn:o.schwarzAnn}); });
+  upd(); }); }
+
+/* ---------- Ablauf ---------- */
+async function bidRound(sp,li,cur){
+  for(;;){
+    const next=BIDS.find(v=>v>cur); let say;
+    if(next===undefined) say=false;
+    else if(isHuman(sp)) say=await ask(`${NAMES[li]} hält ${cur||'noch nichts'}. Reizen?`,[{label:`${next} sagen`,v:true,cls:'primary'},{label:'Passe',v:false}]);
+    else say=plan(sp).max>=next;
+    if(!say){ bubble(sp,'Passe'); log(`${NAMES[sp]} ${v3(sp,'passt','passt')}.`); await sleep(650); return {winner:li,cur}; }
+    bubble(sp,String(next)); log(`${NAMES[sp]} ${v3(sp,'sagst','sagt')} ${next}.`); await sleep(650);
+    const hold=isHuman(li)?await ask(`${NAMES[sp]} sagt ${next}. Hältst du?`,[{label:'Ja',v:true,cls:'primary'},{label:'Passe',v:false}]):plan(li).max>=next;
+    if(!hold){ bubble(li,'Passe'); log(`${NAMES[li]} ${v3(li,'passt','passt')}.`); await sleep(650); return {winner:sp,cur:next}; }
+    bubble(li,'Ja'); log(`${NAMES[li]} ${v3(li,'hältst','hält')} ${next}.`); G.bid=next; await sleep(650); cur=next;
+  }
+}
+async function bidding(){
+  const vh=(G.dealer+1)%3, mh=(G.dealer+2)%3, hh=G.dealer;
+  setMsg('Reizen …'); $('#btns').innerHTML='';
+  log(`— Neues Spiel: ${NAMES[hh]} ${v3(hh,'gibst','gibt')}, ${NAMES[vh]} ${v3(vh,'bist','ist')} Vorhand.`);
+  let r=await bidRound(mh,vh,0); r=await bidRound(hh,r.winner,r.cur);
+  let holder=r.winner, cur=r.cur;
+  if(cur===0){ const play=isHuman(holder)?await ask('Niemand hat gereizt. Spielst du für 18?',[{label:'Ja, 18',v:true,cls:'primary'},{label:'Passe (einpassen)',v:false}]):plan(holder).max>=18;
+    if(!play){ bubble(holder,'Passe'); log('Alle passen – eingepasst.'); return false; }
+    bubble(holder,'18'); cur=18; }
+  G.declarer=holder; G.bid=cur; G.bubbles=['','','']; log(`${NAMES[holder]} ${v3(holder,'bekommst','bekommt')} das Spiel für ${cur}.`); return true;
+}
+async function declarePhase(){
+  const d=G.declarer; G.phase='declare'; render();
+  if(isHuman(d)){
+    const c=await ask(`Du bist Alleinspieler (Reizwert ${G.bid}). Skat aufnehmen oder Hand spielen?`,[{label:'Skat aufnehmen',v:'skat',cls:'primary'},{label:'Hand spielen',v:'hand'}]);
+    const hand=c==='hand';
+    if(!hand){ UI.newIds=new Set(G.skat.map(x=>x.id)); G.hands[0].push(...G.skat); G.skat=[]; render();
+      const disc=await chooseDiscard(); G.hands[0]=G.hands[0].filter(x=>!disc.includes(x)); G.skat=disc; UI.newIds=null; render(); }
+    G.decl12=[...G.hands[0],...G.skat];
+    G.game=await chooseGame(hand,hand?G.hands[0]:G.decl12);
+  } else {
+    const pl=plan(d); let game;
+    if(pl.hand&&pl.max>=G.bid){ game={type:pl.type,hand:true}; }
+    else { const all=[...G.hands[d],...G.skat]; const b=aiChooseWithSkat(all,G.bid);
+      G.hands[d]=all.filter(c=>!b.disc.includes(c)); G.skat=b.disc; game={type:b.game.type,hand:false,ouvert:!!b.game.ouvert};
+      if(game.type==='N'&&nullValue(game)<G.bid) game.ouvert=true;
+      log(`${NAMES[d]} nimmt den Skat auf.`); }
+    G.decl12=[...G.hands[d],...G.skat]; G.game=Object.assign({schneiderAnn:false,schwarzAnn:false,ouvert:false},game);
+  }
+  bubble(d,gameName(G.game)); log(`${NAMES[d]} ${v3(d,'spielst','spielt')} ${gameName(G.game)}.`); await sleep(900);
+}
+async function playPhase(){
+  const g=G.game, d=G.declarer; G.phase='play'; G.bubbles=['','','']; render();
+  let leader=(G.dealer+1)%3;
+  for(let t=0;t<10;t++){
+    G.trick=[];
+    for(let i=0;i<3;i++){ const p=(leader+i)%3; const legal=legalMoves(G.hands[p],G.trick,g);
+      let card;
+      if(isHuman(p)) card=await humanPlay(legal);
+      else { if(i>0||t>0) await sleep(650); card=aiPlay(p,legal); }
+      if(!legal.includes(card)) throw new Error('Regelwidrige Karte');
+      if(G.trick.length&&eff(card,g)!==eff(G.trick[0].card,g)) G.voids[p].add(eff(G.trick[0].card,g));
+      G.hands[p]=G.hands[p].filter(c=>c!==card); G.trick.push({player:p,card}); G.played.add(card.id); render(); }
+    const w=G.trick[trickWinnerIdx(G.trick,g)].player; const cs=G.trick.map(x=>x.card);
+    G.won[w].push(...cs); G.tricks[w]++; G.lastTrick={cards:cs,winner:w};
+    setMsg(`${NAMES[w]} ${v3(w,'bekommst','bekommt')} den Stich (${sumPts(cs)} Augen).`); log(`Stich ${t+1}: ${cs.map(cardTxt).join(' ')} → ${NAMES[w]}`);
+    await sleep(1300); G.trick=[]; render(); leader=w;
+    if(g.type==='N'&&w===d){ log('Der Alleinspieler hat einen Stich – Null verloren.'); break; }
+    if(g.schwarzAnn&&w!==d){ log('Gegenspieler haben einen Stich – Schwarz verfehlt.'); break; }
+  }
+}
+function computeResult(){
+  const g=G.game,d=G.declarer,declPts=sumPts([...G.won[d],...G.skat]),tricks=G.tricks[d];
+  const r={declPts,tricks};
+  if(g.type==='N'){ r.won=tricks===0; r.value=nullValue(g); r.detail=''; }
+  else { const m=matadors(G.decl12,g.type); r.m=m;
+    const sch=declPts>=90||declPts<=30||g.schneiderAnn, sw=tricks===10||(tricks===0&&G.tricks.reduce((a,b)=>a+b,0)===10)||g.schwarzAnn;
+    const mult=m.n+1+(g.hand?1:0)+(sch?1:0)+(g.schneiderAnn?1:0)+(sw?1:0)+(g.schwarzAnn?1:0);
+    r.value=mult*BASE[g.type]; r.won=declPts>=61&&(!g.schneiderAnn||declPts>=90)&&(!g.schwarzAnn||tricks===10);
+    r.detail=`${m.mit?'mit':'ohne'} ${m.n}, Spiel 1${g.hand?', Hand':''}${sch?', Schneider':''}${g.schneiderAnn?', angesagt':''}${sw?', Schwarz':''}${g.schwarzAnn?', angesagt':''} = ${mult} × ${BASE[g.type]}`;
+    if(r.value<G.bid){ r.won=false; r.overbid=true; r.value=Math.ceil(G.bid/BASE[g.type])*BASE[g.type]; } }
+  r.score=r.won?r.value:-2*r.value; return r; }
+function finish(){
+  const d=G.declarer, r=computeResult(); G.phase='end'; G.result=r;
+  store.scores[d]+=r.score;
+  store.list.push({nr:store.list.length+1,decl:d,game:gameName(G.game),bid:G.bid,pts:G.game.type==='N'?'–':r.declPts,score:r.score,tot:store.scores.slice()});
+  store.dealer=(dealer+1)%3; dealer=store.dealer; save();
+  const txt=`${NAMES[d]} ${r.won?v3(d,'gewinnst','gewinnt'):v3(d,'verlierst','verliert')} ${gameName(G.game)}`+
+    (G.game.type==='N'?'':` mit ${r.declPts} Augen`)+(r.overbid?' (überreizt)':'')+`: ${r.score>0?'+':''}${r.score}`;
+  log(txt+(r.detail?` [${r.detail}]`:'')); log(`Skat: ${G.skat.map(cardTxt).join(' ')}`);
+  render(); renderList(); setMsg(txt+(r.detail?` · ${r.detail}`:''));
+  return txt;
+}
+function renderList(){
+  const t=$('#list');
+  t.innerHTML=`<thead><tr><th>#</th><th>Spieler</th><th>Spiel</th><th class="num">Reiz</th><th class="num">Augen</th><th class="num">Wert</th>${NAMES.map(n=>`<th class="num">${n}</th>`).join('')}</tr></thead>`+
+  '<tbody>'+store.list.slice().reverse().map(e=>`<tr><td>${e.nr}</td><td>${NAMES[e.decl]}</td><td>${e.game}</td><td class="num">${e.bid}</td><td class="num">${e.pts}</td><td class="num ${e.score>0?'pos':'neg'}">${e.score>0?'+':''}${e.score}</td>${e.tot.map(x=>`<td class="num">${x}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  render(); }
+
+let running=false;
+async function runDeal(){
+  if(running) return; running=true;
+  try{
+    newDeal(); render();
+    const ok=await bidding();
+    if(!ok){ G.phase='end'; dealer=store.dealer=(dealer+1)%3; save(); render(); }
+    else { await declarePhase(); await playPhase(); finish(); }
+  } finally { running=false; }
+  if(AUTO){ window.__done=(window.__done||0)+1; if(window.__done<(window.SKAT_AUTO_N||50)) setTimeout(runDeal,0); return; }
+  const b=$('#btns'); b.innerHTML=''; const e=document.createElement('button'); e.type='button'; e.className='primary'; e.textContent='Nächstes Spiel';
+  e.addEventListener('click',()=>runDeal()); b.appendChild(e); if(!G.result) setMsg('Eingepasst – neu geben.'); e.focus({preventScroll:true});
+}
+$('#resetBtn').addEventListener('click',()=>{ if(!confirm('Spielliste und Punkte wirklich zurücksetzen?')) return;
+  store={scores:[0,0,0],list:[],dealer:2}; save(); location.reload(); });
+window.__skat={get G(){return G;},store:()=>store,computeResult,matadors,legalMoves,trickWinnerIdx};
+renderList();
+setMsg('Willkommen! Du spielst gegen Anna (links) und Ben (rechts).');
+if(AUTO) runDeal();
+else { const b=$('#btns'); const e=document.createElement('button'); e.type='button'; e.className='primary'; e.textContent='Spiel starten'; e.addEventListener('click',()=>runDeal()); b.appendChild(e); }
+})();
+</script>
+</body>
+</html>
