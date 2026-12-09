@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spielesammlung">
+<meta name="theme-color" content="#14213d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2314213d'/%3E%3Crect x='22' y='22' width='56' height='56' rx='12' fill='%23fff'/%3E%3Ccircle cx='38' cy='38' r='6' fill='%2314213d'/%3E%3Ccircle cx='62' cy='62' r='6' fill='%2314213d'/%3E%3Ccircle cx='50' cy='50' r='6' fill='%2314213d'/%3E%3C/svg%3E">
+<title>Spielesammlung – Brett- und Kartenspiele gegen den Computer</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg1:#14213d;--bg2:#0b1426;--card:#ffffff;--text:#1d2433;--muted:#5d6779;--gold:#f5b700}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;
+  background:radial-gradient(ellipse at 20% 0%,#2a3f6e 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,#3a1f5c 0%,transparent 50%),linear-gradient(160deg,var(--bg1),var(--bg2));
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{text-align:center;padding:2.2rem 1rem 1rem}
+header .logo{font-size:2.6rem;line-height:1}
+h1{margin:.4rem 0 .3rem;font-size:clamp(1.7rem,4vw,2.6rem);letter-spacing:.02em}
+header p{margin:0 auto;max-width:640px;color:#c9d2e3;font-size:1.02rem}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:1.4rem 1rem .4rem}
+.filters button{font:inherit;cursor:pointer;min-height:42px;padding:.4rem 1rem;border-radius:999px;border:1px solid #ffffff40;background:#ffffff12;color:#fff;font-weight:600}
+.filters button.on{background:var(--gold);color:#1d1d1d;border-color:var(--gold)}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1.1rem;max-width:1240px;margin:1rem auto 2rem;padding:0 1rem}
+a.game{display:flex;flex-direction:column;text-decoration:none;color:var(--text);background:var(--card);border-radius:18px;overflow:hidden;
+  box-shadow:0 8px 24px #0006;transition:transform .15s,box-shadow .15s}
+a.game:hover,a.game:focus-visible{transform:translateY(-4px);box-shadow:0 14px 34px #000a;outline:none}
+a.game:focus-visible{box-shadow:0 0 0 4px var(--gold),0 14px 34px #000a}
+.banner{height:118px;display:flex;align-items:center;justify-content:center;font-size:3.4rem;position:relative}
+.banner .tag{position:absolute;top:10px;right:10px;font-size:.72rem;font-weight:800;letter-spacing:.04em;background:#00000055;color:#fff;padding:.2rem .55rem;border-radius:999px}
+.body{padding:.9rem 1rem 1rem;display:flex;flex-direction:column;gap:.45rem;flex:1}
+.body h2{margin:0;font-size:1.25rem}
+.body p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.4;flex:1}
+.meta{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.2rem}
+.meta span{font-size:.76rem;font-weight:700;background:#eef1f6;color:#3b4456;border-radius:7px;padding:.15rem .5rem}
+.play{margin-top:.5rem;align-self:flex-start;background:var(--text);color:#fff;font-weight:700;border-radius:10px;padding:.45rem .9rem;font-size:.92rem}
+a.game:hover .play{background:#2f6fed}
+.hidden{display:none!important}
+footer{text-align:center;color:#9aa6bd;font-size:.85rem;padding:0 1rem 2rem}
+footer code{background:#ffffff14;padding:.05rem .35rem;border-radius:5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎲</div>
+  <h1>Spielesammlung</h1>
+  <p>Klassische Brett- und Kartenspiele direkt im Browser – gegen Computergegner, am Rechner, iPad und iPhone.</p>
+</header>
+
+<nav class="filters" aria-label="Filter">
+  <button type="button" class="on" data-f="alle">Alle</button>
+  <button type="button" data-f="brett">Brettspiele</button>
+  <button type="button" data-f="karten">Kartenspiele</button>
+</nav>
+
+<main id="games">
+  <a class="game" data-k="brett" href="catan_v2.html">
+    <div class="banner" style="background:linear-gradient(135deg,#f0c53e,#c4652f)">🏝️<span class="tag">Brettspiel</span></div>
+    <div class="body"><h2>Catan</h2><p>Rohstoffe sammeln, handeln und Siedlungen bauen – wer zuerst 10 Siegpunkte hat, gewinnt.</p>
+      <div class="meta"><span>👥 3–4 Spieler</span><span>⏱ ca. 30 Min.</span><span>🎵 Musik</span></div><span class="play">Spielen ▶</span></div>
+  </a>
+  <a class="game" data-k="brett" href="carcassonne.html">
+    <div class="banner" style="background:linear-gradient(135deg,#7fb069,#3d6b35)">🏰<span class="tag">Brettspiel</span></div>
+    <div class="body"><h2>Carcassonne</h2><p>Landschaftsplättchen legen, Städte, Straßen und Klöster bauen und Gefolgsleute geschickt einsetzen.</p>
+      <div class="meta"><span>👥 2–5 Spieler</span><span>⏱ ca. 30 Min.</span></div><span class="play">Spielen ▶</span></div>
+  </a>
+  <a class="game" data-k="brett" href="monopoly_v5.html">
+    <div class="banner" style="background:linear-gradient(135deg,#e63946,#a4161a)">🎩<span class="tag">Brettspiel</span></div>
+    <div class="body"><h2>Monopoly</h2><p>Straßen kaufen, Häuser bauen und mit den Computern um Farbgruppen handeln – mit Frei-Parken-Pot.</p>
+      <div class="meta"><span>👥 2–4 Spieler</span><span>⏱ 30–60 Min.</span><span>🎵 Musik</span></div><span class="play">Spielen ▶</span></div>
+  </a>
+  <a class="game" data-k="brett" href="risiko_v5.html">
+    <div class="banner" style="background:linear-gradient(135deg,#2f78ae,#0f3354)">⚔️<span class="tag">Brettspiel</span></div>
+    <div class="body"><h2>Risiko</h2><p>Kontinente erobern auf der Weltkarte – mit geheimen Missionen, Extra-Modus und eigener Musik.</p>
+      <div class="meta"><span>👥 3–6 Spieler</span><span>⏱ 30–60 Min.</span><span>🎵 Musik</span></div><span class="play">Spielen ▶</span></div>
+  </a>
+  <a class="game" data-k="brett" href="zug_um_zug_v5.html">
+    <div class="banner" style="background:linear-gradient(135deg,#d9a441,#6b4a2a)">🚂<span class="tag">Brettspiel</span></div>
+    <div class="body"><h2>Zug um Zug</h2><p>Eisenbahnstrecken durch Deutschland oder Nordamerika bauen und Fahrkarten erfüllen – Anno 1900.</p>
+      <div class="meta"><span>👥 2–5 Spieler</span><span>⏱ ca. 30 Min.</span><span>🎵 Musik</span></div><span class="play">Spielen ▶</span></div>
+  </a>
+  <a class="game" data-k="karten" href="doppelkopf_v2.html">
+    <div class="banner" style="background:linear-gradient(135deg,#2f8a63,#1d5f43)">🃏<span class="tag">Kartenspiel</span></div>
+    <div class="body"><h2>Doppelkopf</h2><p>Re gegen Kontra mit Hausregeln wie Schweinchen und Armut – inklusive Tutorial und Kneipenmusik.</p>
+      <div class="meta"><span>👥 4 Spieler</span><span>⏱ ca. 5 Min. pro Spiel</span><span>🎵 Musik</span></div><span class="play">Spielen ▶</span></div>
+  </a>
+  <a class="game" data-k="karten" href="skat.html">
+    <div class="banner" style="background:linear-gradient(135deg,#355c7d,#1b2f45)">♠️<span class="tag">Kartenspiel</span></div>
+    <div class="body"><h2>Skat</h2><p>Reizen, Skat aufnehmen und Spiel ansagen – der deutsche Kartenklassiker gegen zwei Computer.</p>
+      <div class="meta"><span>👥 3 Spieler</span><span>⏱ ca. 5 Min. pro Spiel</span></div><span class="play">Spielen ▶</span></div>
+  </a>
+  <a class="game" data-k="karten" href="wizard_magisch_v2.html">
+    <div class="banner" style="background:radial-gradient(circle at 50% 35%,#8a5cff,#1a0b55)">✨<span class="tag">Kartenspiel</span></div>
+    <div class="body"><h2>Wizard</h2><p>Stiche exakt vorhersagen in einer magischen Nachtwelt – mit Profi-KI und der Regel „Ansagen dürfen nicht aufgehen“.</p>
+      <div class="meta"><span>👥 3–6 Spieler</span><span>⏱ 20–40 Min.</span><span>🎵 Musik</span></div><span class="play">Spielen ▶</span></div>
+  </a>
+</main>
+
+<footer>Alle Spiele laufen komplett im Browser – Spielstände und Einstellungen werden lokal auf deinem Gerät gespeichert.</footer>
+
+<script>
+document.querySelector('.filters').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('.filters button').forEach(function(x){ x.classList.toggle('on',x===b); });
+  var f=b.getAttribute('data-f');
+  document.querySelectorAll('a.game').forEach(function(a){ a.classList.toggle('hidden',f!=='alle'&&a.getAttribute('data-k')!==f); });
+});
+</script>
+</body>
+</html>
