@@ -1,0 +1,9 @@
+{
+  "name": "spiele-server",
+  "version": "1.0.0",
+  "description": "WebSocket-Vermittler für Online-Partien der Spielesammlung (ohne externe Pakete)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

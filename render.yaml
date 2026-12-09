@@ -1,0 +1,10 @@
+# Blueprint für Render.com: Neues "Blueprint" aus diesem Repository anlegen
+services:
+  - type: web
+    name: spiele-server
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: "echo kein Build nötig"
+    startCommand: "node server.js"
+    healthCheckPath: /health
